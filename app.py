@@ -226,7 +226,7 @@ with tabs[1]:
         )
 
         r_dur = st.slider("Reel Duration (Seconds)", min_value=8, max_value=15, value=12)
-        use_voiceover = st.checkbox("Enable AI Voiceover (Unchecked = Pure Aesthetic Lofi Beat)", value=False)
+        use_voiceover = st.checkbox("Enable AI Voiceover (Checked = Authentic Emotional Voiceover)", value=True)
 
         st.write("")
         if st.button("🎬 Render & Upload Reel to Instagram NOW", key="btn_publish_reel"):

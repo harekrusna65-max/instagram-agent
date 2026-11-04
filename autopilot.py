@@ -25,7 +25,7 @@ if sys.platform.startswith("win"):
 def job_publish_reel(pipeline: AutoContentPipeline):
     print(f"\n[🤖 AUTOPILOT] {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} - Auto-creating & uploading fresh Reel...")
     try:
-        res = pipeline.create_and_post_reel(duration_sec=12, use_voiceover=False)
+        res = pipeline.create_and_post_reel(duration_sec=12, use_voiceover=True)
         print(f"[✓ AUTOPILOT] Reel published successfully! URL: {res.get('url')}")
     except Exception as e:
         print(f"[! AUTOPILOT] Reel upload error: {e}")

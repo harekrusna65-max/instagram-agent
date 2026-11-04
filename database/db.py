@@ -169,7 +169,7 @@ def add_scheduled_item(
     quote: Optional[str] = None,
     caption: Optional[str] = None,
     media_path: str = "",
-    use_voiceover: bool = False
+    use_voiceover: bool = True
 ) -> int:
     """Schedule a post or reel for future publishing (scheduled_time in 'YYYY-MM-DD HH:MM:SS' format)."""
     with get_connection() as conn:

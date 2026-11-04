@@ -141,7 +141,7 @@ class AutoContentPipeline:
         quote: Optional[str] = None,
         caption: Optional[str] = None,
         duration_sec: int = 12,
-        use_voiceover: bool = False
+        use_voiceover: bool = True
     ) -> Dict[str, Any]:
         """
         Generate an animated vertical video reel with soulful aesthetic music.
