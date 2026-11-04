@@ -300,9 +300,16 @@ class AudioService:
         deva_hook = transliterate_to_devanagari(clean_hook)
         deva_lines = [transliterate_to_devanagari(l) for l in raw_lines]
 
-        # Punctuate lines with natural dramatic pauses (Poetic recitation rhythm)
-        clean_quote = "...\n\n".join(deva_lines)
-        poetic_text = f"{deva_hook}...\n\n{clean_quote}."
+        # Build authentic Shayar Mushaira cadence (Thehrav, Misra spacing & Tarannum):
+        # 1. Suspenseful Hook with 1.4s dramatic thehrav ("... —\n\n")
+        # 2. Each Misra ended with reflective pause ("... —\n\n")
+        # 3. Final punchline ends with solemn danda ("।")
+        poetic_text = f"{deva_hook}... —\n\n"
+        for idx, l in enumerate(deva_lines):
+            if idx == len(deva_lines) - 1:
+                poetic_text += f"{l}।"
+            else:
+                poetic_text += f"{l}... —\n\n"
         
         try:
             asyncio.run(self._create_voiceover_async(poetic_text, out_path))
@@ -334,6 +341,11 @@ class AudioService:
         output_video = video_path.with_name(f"{video_path.stem}_soulful.mp4")
 
         # Studio Voice Filterchain tuned for profile (Male vs Female vocal frequency):
+        # 1. Warmth EQ: Low-end chest resonance (+3.0 to +3.5dB)
+        # 2. De-harshing: Tames synthetic digital bite (-2.0dB)
+        # 3. Broadcast compand: Smooths dynamic range so whispered couplets are up-close & clear
+        # 4. Mehfil Acoustic Reverb: Adds subtle hall acoustic space (aecho) like a stage/studio mic
+        # 5. Background music ducking (volume=0.18) so words are crystal clear, swelling up during pauses
         eq_f = self.profile.get("eq_freq", 220)
         eq_g = self.profile.get("eq_gain", 3.0)
         cut_f = self.profile.get("cut_freq", 3800)
@@ -342,10 +354,11 @@ class AudioService:
         voice_filter = (
             f"equalizer=f={eq_f}:t=q:w=1.2:g={eq_g},"
             f"equalizer=f={cut_f}:t=q:w=2.0:g={cut_g},"
-            "compand=attacks=0.03:decays=0.25:points=-80/-80|-35/-24|-15/-10|0/-4:gain=2.5,"
-            "volume=1.35,adelay=400|400"
+            "compand=attacks=0.03:decays=0.25:points=-80/-80|-35/-24|-15/-10|0/-4:gain=2.6,"
+            "aecho=0.8:0.45:60:0.18,"
+            "volume=1.35,adelay=450|450"
         )
-        music_filter = f"volume=0.20,afade=t=out:st={max(1.0, total_duration - 2.5)}:d=2.5,aecho=0.8:0.7:45:0.25"
+        music_filter = f"volume=0.18,afade=t=out:st={max(1.0, total_duration - 2.5)}:d=2.5,aecho=0.8:0.7:50:0.3"
 
         filter_str = (
             f"[1:a]{voice_filter}[voice];"
