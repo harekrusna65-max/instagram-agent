@@ -427,6 +427,15 @@ class MediaCreator:
         palette = random.choice(PALETTES)
         base_ambient_bg = create_cinematic_background(W, H, palette)
 
+        # Pre-render Specular Frosted Glass Card ONCE outside loop to save 200MB+ RAM on cloud instances
+        card_overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        cd = ImageDraw.Draw(card_overlay)
+        cd.rounded_rectangle([m_x, m_y, W - m_x, H - m_y], radius=44, fill=(14, 18, 34, 192), outline=(255, 255, 255, 34), width=2)
+        for lx in range(m_x + 50, W - m_x - 50):
+            rel = (lx - (m_x + 50)) / (W - 2 * m_x - 100)
+            alpha = int(210 * (math.sin(rel * 3.14159) ** 2))
+            cd.point((lx, m_y + 1), fill=(255, 255, 255, alpha))
+
         # Video Writer
         fourcc = cv2.VideoWriter_fourcc(*"mp4v")
         writer = cv2.VideoWriter(str(output_file), fourcc, fps, (W, H))
@@ -461,17 +470,7 @@ class MediaCreator:
                     rain_draw.line([rx, ry - sl, rx, ry], fill=(210, 225, 255, 65), width=int(rr * 0.75))
                     rain_draw.ellipse([rx - rr, ry - rr, rx + rr, ry + rr], fill=(235, 245, 255, 130))
 
-            # 2. Specular Frosted Glass Card
-            card_overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-            cd = ImageDraw.Draw(card_overlay)
-            cd.rounded_rectangle([m_x, m_y, W - m_x, H - m_y], radius=44, fill=(14, 18, 34, 192), outline=(255, 255, 255, 34), width=2)
-
-            # Specular light reflection on top edge
-            for lx in range(m_x + 50, W - m_x - 50):
-                rel = (lx - (m_x + 50)) / (W - 2 * m_x - 100)
-                alpha = int(210 * (math.sin(rel * 3.14159) ** 2))
-                cd.point((lx, m_y + 1), fill=(255, 255, 255, alpha))
-
+            # 2. Specular Frosted Glass Card (composite pre-rendered overlay)
             frame_img = Image.alpha_composite(frame_img, card_overlay)
             draw = ImageDraw.Draw(frame_img)
 
@@ -561,15 +560,7 @@ class MediaCreator:
             cv2.imwrite(str(thumb_path), frame)
         cap.release()
 
-        return output_file
-
-        # Generate thumbnail
-        thumb_path = output_file.with_suffix(".jpg")
-        cap = cv2.VideoCapture(str(output_file))
-        cap.set(cv2.CAP_PROP_POS_FRAMES, hook_end_frame + 20)
-        ret, frame = cap.read()
-        if ret:
-            cv2.imwrite(str(thumb_path), frame)
-        cap.release()
+        import gc
+        gc.collect()
 
         return output_file

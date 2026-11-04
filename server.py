@@ -11,6 +11,7 @@ import sys
 import time
 import base64
 import threading
+import collections
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from fastapi import FastAPI, BackgroundTasks, Request
@@ -26,6 +27,14 @@ if sys.platform.startswith("win"):
 BASE_DIR = Path(__file__).resolve().parent
 TEMPLATES_DIR = BASE_DIR / "templates"
 IST = timezone(timedelta(hours=5, minutes=30))
+
+SERVER_LOGS = collections.deque(maxlen=120)
+
+def server_log(msg: str):
+    timestamp = datetime.now(IST).strftime("%Y-%m-%d %I:%M:%S %p")
+    entry = f"[{timestamp}] {msg}"
+    SERVER_LOGS.append(entry)
+    print(entry)
 
 from database.db import (
     init_db,
@@ -75,19 +84,19 @@ def init_agent() -> bool:
                 post_service = PostService(client)
                 engagement = EngagementService(client, ai)
                 analytics = AnalyticsService(client)
-            print(f"[✓ SERVER] Authenticated as @{client.username}")
+            server_log(f"[✓ SERVER] Authenticated as @{client.username}")
             return True
         else:
-            print("[!] Authentication failed on server. Waiting for fresh session.")
+            server_log("[!] Authentication failed on server. Waiting for fresh session.")
             return False
     except Exception as e:
-        print(f"[!] Error in init_agent: {e}")
+        server_log(f"[!] Error in init_agent: {e}")
         return False
 
 def bg_scheduler_loop():
     global scheduler_running, last_post_info
     scheduler_running = True
-    print("[* SERVER] Background Auto-Pilot IST slot-window scheduler started...")
+    server_log("[* SERVER] Background Auto-Pilot IST slot-window scheduler started...")
 
     while True:
         try:
@@ -101,13 +110,13 @@ def bg_scheduler_loop():
 
             # 1. Slot 1: Morning Reel (Active window: 11:00 AM - 02:59 PM IST)
             if 11 <= hour < 15 and not is_slot_done_today("morning_reel", today_date):
-                print(f"[*] [IST Morning Slot] Triggering Morning Reel for {today_date}...")
+                server_log(f"[*] [IST Morning Slot] Triggering Morning Reel for {today_date}...")
                 if pipeline:
                     res = pipeline.create_and_post_reel(duration_sec=12, use_voiceover=False)
                     media_url = res.get("url", "")
                     record_slot_done("morning_reel", today_date, media_url)
                     last_post_info = f"Morning Reel published at {now_ist.strftime('%I:%M %p')}: {media_url}"
-                    print(f"[✓] Morning Reel recorded in daily log: {media_url}")
+                    server_log(f"[✓] Morning Reel recorded in daily log: {media_url}")
                     try:
                         from services.notification_service import send_push_notification
                         send_push_notification("🌅 Morning Reel Published!", f"Morning Reel is live on Instagram: {media_url}", media_url)
@@ -116,13 +125,13 @@ def bg_scheduler_loop():
 
             # 2. Slot 2: Afternoon Post (Active window: 03:00 PM - 06:59 PM IST)
             elif 15 <= hour < 19 and not is_slot_done_today("afternoon_post", today_date):
-                print(f"[*] [IST Afternoon Slot] Triggering Afternoon Image Post for {today_date}...")
+                server_log(f"[*] [IST Afternoon Slot] Triggering Afternoon Image Post for {today_date}...")
                 if pipeline:
                     res = pipeline.create_and_post_image()
                     media_url = res.get("url", "")
                     record_slot_done("afternoon_post", today_date, media_url)
                     last_post_info = f"Afternoon Post published at {now_ist.strftime('%I:%M %p')}: {media_url}"
-                    print(f"[✓] Afternoon Post recorded in daily log: {media_url}")
+                    server_log(f"[✓] Afternoon Post recorded in daily log: {media_url}")
                     try:
                         from services.notification_service import send_push_notification
                         send_push_notification("☀️ Afternoon Post Published!", f"Afternoon Post is live on Instagram: {media_url}", media_url)
@@ -131,13 +140,13 @@ def bg_scheduler_loop():
 
             # 3. Slot 3: Evening Prime-Time Reel (Active window: 07:00 PM - 11:59 PM IST)
             elif 19 <= hour <= 23 and not is_slot_done_today("evening_reel", today_date):
-                print(f"[*] [IST Evening Slot] Triggering Evening Reel for {today_date}...")
+                server_log(f"[*] [IST Evening Slot] Triggering Evening Reel for {today_date}...")
                 if pipeline:
                     res = pipeline.create_and_post_reel(duration_sec=12, use_voiceover=False)
                     media_url = res.get("url", "")
                     record_slot_done("evening_reel", today_date, media_url)
                     last_post_info = f"Evening Reel published at {now_ist.strftime('%I:%M %p')}: {media_url}"
-                    print(f"[✓] Evening Reel recorded in daily log: {media_url}")
+                    server_log(f"[✓] Evening Reel recorded in daily log: {media_url}")
                     try:
                         from services.notification_service import send_push_notification
                         send_push_notification("🌙 Evening Reel Published!", f"Prime-time Reel is live on Instagram: {media_url}", media_url)
@@ -153,7 +162,7 @@ def bg_scheduler_loop():
 
             time.sleep(25)
         except Exception as e:
-            print(f"[! SERVER] Scheduler loop exception: {e}")
+            server_log(f"[! SERVER] Scheduler loop exception: {e}")
             time.sleep(15)
 
 @app.on_event("startup")
@@ -240,6 +249,15 @@ async def update_session(request: Request):
 @app.get("/health")
 def health():
     return {"status": "ok", "timestamp": time.time()}
+
+@app.get("/api/logs")
+def api_logs():
+    """Returns recent server and scheduler execution logs."""
+    return {
+        "status": "ok",
+        "total_entries": len(SERVER_LOGS),
+        "logs": list(SERVER_LOGS)
+    }
 
 @app.get("/stats")
 def get_stats():
