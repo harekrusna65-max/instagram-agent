@@ -112,7 +112,7 @@ def bg_scheduler_loop():
             if 11 <= hour < 15 and not is_slot_done_today("morning_reel", today_date):
                 server_log(f"[*] [IST Morning Slot] Triggering Morning Reel for {today_date}...")
                 if pipeline:
-                    res = pipeline.create_and_post_reel(duration_sec=12, use_voiceover=True)
+                    res = pipeline.create_and_post_reel(duration_sec=12, use_voiceover=True, voice="female")
                     media_url = res.get("url", "")
                     record_slot_done("morning_reel", today_date, media_url)
                     last_post_info = f"Morning Reel published at {now_ist.strftime('%I:%M %p')}: {media_url}"
@@ -142,7 +142,7 @@ def bg_scheduler_loop():
             elif 19 <= hour <= 23 and not is_slot_done_today("evening_reel", today_date):
                 server_log(f"[*] [IST Evening Slot] Triggering Evening Reel for {today_date}...")
                 if pipeline:
-                    res = pipeline.create_and_post_reel(duration_sec=12, use_voiceover=True)
+                    res = pipeline.create_and_post_reel(duration_sec=12, use_voiceover=True, voice="female")
                     media_url = res.get("url", "")
                     record_slot_done("evening_reel", today_date, media_url)
                     last_post_info = f"Evening Reel published at {now_ist.strftime('%I:%M %p')}: {media_url}"
@@ -270,14 +270,14 @@ def get_stats():
 
 @app.get("/trigger/reel")
 @app.post("/trigger/reel")
-def trigger_reel(background_tasks: BackgroundTasks, hook: str = None, quote: str = None, use_voiceover: bool = True):
+def trigger_reel(background_tasks: BackgroundTasks, hook: str = None, quote: str = None, use_voiceover: bool = True, voice: str = "female"):
     """Trigger an instant 12s Reel creation and upload."""
     if not pipeline:
         return {"error": "Pipeline not initialized"}
     
     def task():
         try:
-            res = pipeline.create_and_post_reel(hook=hook, quote=quote, duration_sec=12, use_voiceover=use_voiceover)
+            res = pipeline.create_and_post_reel(hook=hook, quote=quote, duration_sec=12, use_voiceover=use_voiceover, voice=voice)
             media_url = res.get("url", "")
             from services.notification_service import send_push_notification
             send_push_notification(

@@ -345,7 +345,7 @@
                         <h3 class="font-bold text-white text-base mb-1">Aesthetic Video Reel</h3>
                         <p class="text-xs text-slate-400 mb-3">Picks unused shayari from vault, renders 1080x1920 video with particles & 432Hz lofi music.</p>
                         
-                        <div class="flex items-center justify-between mb-4 px-3 py-2 rounded-xl bg-black/40 border border-white/5">
+                        <div class="flex items-center justify-between mb-2 px-3 py-2 rounded-xl bg-black/40 border border-white/5">
                             <span class="text-xs text-slate-300 flex items-center gap-1.5 font-medium">
                                 <i data-lucide="mic" class="w-3.5 h-3.5 text-purple-400"></i> Soulful AI Voiceover
                             </span>
@@ -353,6 +353,15 @@
                                 <input type="checkbox" id="toggle-instant-voiceover" class="sr-only peer" checked>
                                 <div class="w-9 h-5 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-purple-600"></div>
                             </label>
+                        </div>
+                        <div class="flex items-center justify-between mb-4 px-3 py-2 rounded-xl bg-black/40 border border-white/5">
+                            <span class="text-xs text-slate-300 flex items-center gap-1.5 font-medium">
+                                <i data-lucide="user" class="w-3.5 h-3.5 text-pink-400"></i> Voice Tone
+                            </span>
+                            <select id="select-voice-gender" class="bg-black/80 border border-white/10 text-white text-xs rounded-lg px-2 py-1 outline-none">
+                                <option value="female" selected>🌸 Swara (Female - Emotional)</option>
+                                <option value="male">👑 Madhur (Male - Deep Soulful)</option>
+                            </select>
                         </div>
                     </div>
                     <button id="btn-trigger-reel" onclick="triggerReel()" class="w-full py-3 rounded-xl btn-gradient text-sm font-semibold text-white flex items-center justify-center gap-2 shadow-lg">
@@ -718,9 +727,10 @@
             btn.innerHTML = `<span class="animate-spin mr-2">⏳</span> Rendering & Uploading... (~25s)`;
             
             const isVoiceover = document.getElementById("toggle-instant-voiceover")?.checked || false;
+            const voiceGender = document.getElementById("select-voice-gender")?.value || "female";
 
             try {
-                const res = await fetch(`/trigger/reel?use_voiceover=${isVoiceover}`, { method: "POST" });
+                const res = await fetch(`/trigger/reel?use_voiceover=${isVoiceover}&voice=${voiceGender}`, { method: "POST" });
                 const data = await res.json();
                 showStatus(`🎉 Reel generation started (${isVoiceover ? 'Voiceover + BGM' : 'BGM Only'})! It will be live on Instagram in ~25s.`);
                 setTimeout(refreshLiveStats, 12000);

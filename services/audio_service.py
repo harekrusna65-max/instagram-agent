@@ -195,12 +195,44 @@ def transliterate_to_devanagari(text: str) -> str:
     return "\n".join(out_lines)
 
 
+VOICE_PROFILES = {
+    "female": {
+        "id": "hi-IN-SwaraNeural",
+        "name": "Swara (Emotional Aesthetic Female)",
+        "rate": "-6%",
+        "pitch": "-1Hz",
+        "eq_freq": 220,
+        "eq_gain": 3.0,
+        "cut_freq": 3800,
+        "cut_gain": -2.0
+    },
+    "male": {
+        "id": "hi-IN-MadhurNeural",
+        "name": "Madhur (Deep Soulful Male)",
+        "rate": "-7%",
+        "pitch": "-1Hz",
+        "eq_freq": 140,
+        "eq_gain": 3.5,
+        "cut_freq": 3200,
+        "cut_gain": -2.0
+    }
+}
+
+
 class AudioService:
-    def __init__(self, voice: str = "hi-IN-MadhurNeural"):
-        # hi-IN-MadhurNeural provides authentic Hindi/Urdu poetry delivery for Devanagari script
-        # Fallback: hi-IN-SwaraNeural or ur-IN-SalmanNeural
-        self.voice = voice
+    def __init__(self, voice: str = "female"):
+        # Default: hi-IN-SwaraNeural (Emotional, soft, realistic Female voiceover)
+        # Option: hi-IN-MadhurNeural (Deep, masculine Male voiceover)
+        self.set_voice(voice)
         self.last_used_track: Optional[Path] = None
+
+    def set_voice(self, voice: str):
+        v_clean = (voice or "female").lower().strip()
+        if "male" in v_clean and "female" not in v_clean:
+            self.profile = VOICE_PROFILES["male"]
+        else:
+            self.profile = VOICE_PROFILES["female"]
+        self.voice = self.profile["id"]
 
     def _get_next_bgm_track(
         self,
@@ -233,22 +265,31 @@ class AudioService:
         return bg_music
 
     async def _create_voiceover_async(self, text: str, output_path: Path):
-        # Format text with natural poetic rate & pitch for human emotional warmth
+        # Format text with natural poetic rate & pitch from profile
         communicate = edge_tts.Communicate(
             text,
             self.voice,
-            rate="-7%",
-            pitch="-1Hz"
+            rate=self.profile.get("rate", "-6%"),
+            pitch=self.profile.get("pitch", "-1Hz")
         )
         await communicate.save(str(output_path))
 
-    def generate_poetic_voiceover(self, hook: str, quote: str, filename: str) -> Tuple[Path, float]:
+    def generate_poetic_voiceover(
+        self,
+        hook: str,
+        quote: str,
+        filename: str,
+        voice: Optional[str] = None
+    ) -> Tuple[Path, float]:
         """
         Creates an authentic, human-like emotional poetic voiceover.
         Transliterates to natural Devanagari Hindi so edge-tts pronounces words with genuine
         Urdu/Hindi lehza and soulful inflections rather than synthetic English phonemes.
         Returns: (voice_file_path, duration_seconds)
         """
+        if voice:
+            self.set_voice(voice)
+
         out_path = AUDIO_DIR / filename
         
         # Format hook and clean every line of the shayari
@@ -267,11 +308,11 @@ class AudioService:
             asyncio.run(self._create_voiceover_async(poetic_text, out_path))
         except Exception as e:
             print(f"[!] Primary voice notice ({e}), switching to hi-IN-SwaraNeural...")
-            self.voice = "hi-IN-SwaraNeural"
+            self.set_voice("female")
             asyncio.run(self._create_voiceover_async(poetic_text, out_path))
 
         duration = get_media_duration(out_path)
-        print(f"[VOICEOVER] Generated {duration:.2f}s of human-like poetry voiceover at: {out_path.name}")
+        print(f"[VOICEOVER] Generated {duration:.2f}s of soulful {self.profile['name']} voiceover at: {out_path.name}")
         return out_path, duration
 
     def attach_audio_to_video(
@@ -292,15 +333,15 @@ class AudioService:
 
         output_video = video_path.with_name(f"{video_path.stem}_soulful.mp4")
 
-        # Studio Voice Filterchain:
-        # 1. Warmth EQ: Boost 140Hz (+3.5dB) for deep human chest resonance (Shure SM7B broadcast feel)
-        # 2. De-harshing: Cut 3.2kHz (-2.0dB) to remove digital synthetic edge
-        # 3. Broadcast compand: Smooths dynamic range so whispers and punchlines are intimate & clear
-        # 4. adelay=400: Synchronizes with title card fade-in
-        # 5. Soft background music ducking (volume=0.20) with smooth fade-out and subtle ambient reverb
+        # Studio Voice Filterchain tuned for profile (Male vs Female vocal frequency):
+        eq_f = self.profile.get("eq_freq", 220)
+        eq_g = self.profile.get("eq_gain", 3.0)
+        cut_f = self.profile.get("cut_freq", 3800)
+        cut_g = self.profile.get("cut_gain", -2.0)
+
         voice_filter = (
-            "equalizer=f=140:t=q:w=1.2:g=3.5,"
-            "equalizer=f=3200:t=q:w=2.0:g=-2.0,"
+            f"equalizer=f={eq_f}:t=q:w=1.2:g={eq_g},"
+            f"equalizer=f={cut_f}:t=q:w=2.0:g={cut_g},"
             "compand=attacks=0.03:decays=0.25:points=-80/-80|-35/-24|-15/-10|0/-4:gain=2.5,"
             "volume=1.35,adelay=400|400"
         )

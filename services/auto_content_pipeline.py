@@ -141,11 +141,13 @@ class AutoContentPipeline:
         quote: Optional[str] = None,
         caption: Optional[str] = None,
         duration_sec: int = 12,
-        use_voiceover: bool = True
+        use_voiceover: bool = True,
+        voice: str = "female"
     ) -> Dict[str, Any]:
         """
         Generate an animated vertical video reel with soulful aesthetic music.
         Strict anti-duplicate: every reel has a 100% unique quote.
+        voice: 'female' (Swara - emotional aesthetic, default) | 'male' (Madhur - deep soulful)
         """
         self._ensure_vault_replenished()
         quote_id = None
@@ -192,7 +194,8 @@ class AutoContentPipeline:
             voice_path, voice_dur = self.audio_service.generate_poetic_voiceover(
                 hook=hook,
                 quote=quote,
-                filename=f"voice_{int(time.time())}.mp3"
+                filename=f"voice_{int(time.time())}.mp3",
+                voice=voice
             )
             # Video duration = exact spoken duration + 2.5s lingering buffer for emotional BGM fade-out
             total_duration = max(float(duration_sec), float(math.ceil(voice_dur + 2.5)))
