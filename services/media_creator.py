@@ -116,12 +116,12 @@ PALETTES = [
 CARD_STYLES = ["glassmorphism", "editorial", "cinema_gold"]
 
 VIRAL_CTAS = [
-    "Save this for 2 AM thoughts  •  Tag someone special",
+    "Raat ke khayalon ke liye save karein  •  Apno ko tag karein",
     "Dil ko chhoo gaya toh like & save zaroor karein",
-    "Share on your story  •  Follow @stanger.man69",
-    "Comment 'SUKOON' for more deep shayari in DM",
-    "Save for late night thoughts  •  Share with your person",
-    "Har lafz me ek ehsaas hai  •  Double tap to feel it"
+    "Apni story par share karein  •  Follow @stanger.man69",
+    "Comment me 'SUKOON' likhein aur shayari DM me paayein",
+    "Kisi khaas ke liye save karein  •  Dil se share karein",
+    "Har lafz me ek ehsaas hai  •  Double tap zaroor karein"
 ]
 
 def build_card_overlay(W: int, H: int, m_x: int, m_y: int, style_name: str, palette: Dict) -> Image.Image:
@@ -485,7 +485,7 @@ class MediaCreator:
             d1.text((hx, hy), hl, fill=(255, 248, 230), font=fonts["serif_hook"])
 
         # Swipe pill
-        swipe_txt = "SWIPE TO READ   >>>"
+        swipe_txt = "AAGE PADHNE KE LIYE SWIPE KAREIN   >>>"
         sb = d1.textbbox((0, 0), swipe_txt, font=fonts["sans_small"])
         sw = sb[2] - sb[0] + 44
         sh = sb[3] - sb[1] + 20
@@ -540,8 +540,8 @@ class MediaCreator:
 
         outro_lines = [
             ("Dil ko chhoo gaya?", (255, 218, 128), fonts["serif_hook"]),
-            ("Save this for 2 AM thoughts", (248, 250, 252), fonts["serif_body"]),
-            (f"Follow {self.handle} for daily shayari", (180, 195, 215), fonts["sans_bold_med"])
+            ("Raat ke khayalon ke liye save karein", (248, 250, 252), fonts["serif_body"]),
+            (f"Roz nayi shayari ke liye follow karein {self.handle}", (180, 195, 215), fonts["sans_bold_med"])
         ]
         oy = (H - 280) // 2
         for txt, col, fnt in outro_lines:

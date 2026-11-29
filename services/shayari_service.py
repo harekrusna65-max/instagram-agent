@@ -20,7 +20,7 @@ MASTER_SHAYARI_ARCHIVE: List[Dict[str, str]] = [
     {
         "category": "SUKOON",
         "hook": "Sukoon ki talaash me...",
-        "quote": "Sukoon dunya ke shor me nahi,\nApne andar ki khamoshi me milta hai,\nJahan bas rab ki raza hoti hai.",
+        "quote": "Sukoon duniya ke shor me nahi,\nApne andar ki khamoshi me milta hai,\nJahan bas rab ki raza hoti hai.",
         "caption": "Sukoon khamoshi me hai, shor me nahi 🤍✨"
     },
     {
@@ -50,8 +50,8 @@ MASTER_SHAYARI_ARCHIVE: List[Dict[str, str]] = [
     {
         "category": "SUKOON",
         "hook": "Duaon ka asar...",
-        "quote": "Sajde me gir kar jo sukoon milta hai,\nWo dunya ke kisi aisho-aaram me nahi,\nDil ko raahat bas wahi milti hai.",
-        "caption": "Rab ke aage jhuko, dunya ke aage nahi 🤲🤍"
+        "quote": "Sajde me gir kar jo sukoon milta hai,\nWo duniya ke kisi aisho-aaram me nahi,\nDil ko raahat bas wahi milti hai.",
+        "caption": "Rab ke aage jhuko, duniya ke aage nahi 🤲🤍"
     },
     {
         "category": "SUKOON",
@@ -68,13 +68,13 @@ MASTER_SHAYARI_ARCHIVE: List[Dict[str, str]] = [
     {
         "category": "SUKOON",
         "hook": "Aaina aur insaan...",
-        "quote": "Aaina jab bhi dekho bas itna sochna,\nKi kya kal se behtar bane ho tum,\nDunya se mukabla bekaar hai.",
+        "quote": "Aaina jab bhi dekho bas itna sochna,\nKi kya kal se behtar bane ho tum,\nDuniya se mukabla bekaar hai.",
         "caption": "Apna mukabla bas khud se rakho 🪞✨"
     },
     {
         "category": "SUKOON",
         "hook": "Sabar ka phal...",
-        "quote": "Waqt lagta hai har cheez ko nikharnew me,\nSabar rakho,\nKyunki rab hamesha behtareen likhta hai.",
+        "quote": "Waqt lagta hai har cheez ko nikharne me,\nSabar rakho,\nKyunki rab hamesha behtareen likhta hai.",
         "caption": "Sabar karo, behtareen aane wala hai 🌸📌"
     },
     {
@@ -94,7 +94,7 @@ MASTER_SHAYARI_ARCHIVE: List[Dict[str, str]] = [
     {
         "category": "ATTITUDE",
         "hook": "Apni keemat itni badhao...",
-        "quote": "Humse milne ke liye log taraste hain,\nKyunki hum bheed ka hissa nahi,\nApni dunya ke badshah hain.",
+        "quote": "Humse milne ke liye log taraste hain,\nKyunki hum bheed ka hissa nahi,\nApni duniya ke badshah hain.",
         "caption": "Bheed me bheed mat bano, pehchan bano 🔥👑"
     },
     {
@@ -186,7 +186,7 @@ MASTER_SHAYARI_ARCHIVE: List[Dict[str, str]] = [
     {
         "category": "MOHABBAT",
         "hook": "Dil ki gehraiyan...",
-        "quote": "Tumhe paane ki chahat ab junoon ban chuki hai,\nTum sath ho toh har manzil aasaan,\nTum na ho toh dunya veerani lagti hai.",
+        "quote": "Tumhe paane ki chahat ab junoon ban chuki hai,\nTum sath ho toh har manzil aasaan,\nTum na ho toh duniya veerani lagti hai.",
         "caption": "Tere bina sab adhoora hai 🌹✨"
     },
     {
@@ -198,19 +198,19 @@ MASTER_SHAYARI_ARCHIVE: List[Dict[str, str]] = [
     {
         "category": "MOHABBAT",
         "hook": "Wafa ki keemat...",
-        "quote": "Har kisi se wafa ki umeed mat rakhna,\nKyunki wafa unka shiva hai,\nJinke dilon me khuda ka khauf hota hai.",
+        "quote": "Har kisi se wafa ki umeed mat rakhna,\nKyunki wafa unka usool hai,\nJinke dilon me khuda ka khauf hota hai.",
         "caption": "Wafadaar bano, chehre par naqab mat lagao 🕊️🤍"
     },
     {
         "category": "MOHABBAT",
         "hook": "Duaon me maanga hai...",
-        "quote": "Rab se har sajde me bas yahi dua maangi,\nKi chahe dunya ruth jaye,\nPar tera sath kabhi na chhoote.",
+        "quote": "Rab se har sajde me bas yahi dua maangi,\nKi chahe duniya ruth jaye,\nPar tera sath kabhi na chhoote.",
         "caption": "Tu hi meri duaon ka nateeja hai 🤲❤️"
     },
     {
         "category": "MOHABBAT",
         "hook": "Rooh ka rishta...",
-        "quote": "Jismon ki dunya me rooh se judna seekho,\nKyunki chehre to dhal jaate hain,\nPar rooh hamesha zinda rehti hai.",
+        "quote": "Jismon ki duniya me rooh se judna seekho,\nKyunki chehre to dhal jaate hain,\nPar rooh hamesha zinda rehti hai.",
         "caption": "Soul connection over everything ✨🌹"
     },
     {
@@ -297,8 +297,8 @@ MASTER_SHAYARI_ARCHIVE: List[Dict[str, str]] = [
     },
     {
         "category": "ZINDAGI",
-        "hook": "Dunya ka dastoor...",
-        "quote": "Yahan matlab ki dunya hai saheb,\nJab tak kaam ho sab salam karte hain,\nKaam khatam toh log pehchanne se inkar karte hain.",
+        "hook": "Duniya ka dastoor...",
+        "quote": "Yahan matlab ki duniya hai saheb,\nJab tak kaam ho sab salam karte hain,\nKaam khatam toh log pehchanne se inkar karte hain.",
         "caption": "Reality of society 📌💡"
     },
     {
@@ -318,13 +318,13 @@ MASTER_SHAYARI_ARCHIVE: List[Dict[str, str]] = [
     {
         "category": "SUCCESS",
         "hook": "Hausla itna bada rakho...",
-        "quote": "Raste mushkil zaroor hain magar manzilen kareeb hain,\nMehnat itni shanti se karo,\nKi kamyabi dunya me toofan macha de.",
+        "quote": "Raste mushkil zaroor hain magar manzilen kareeb hain,\nMehnat itni shanti se karo,\nKi kamyabi duniya me toofan macha de.",
         "caption": "Hustle in silence, let success make the noise 🚀🔥"
     },
     {
         "category": "SUCCESS",
         "hook": "Sapne sach tab hote hain jab...",
-        "quote": "Aaram ki dunya chhod kar,\nAap apne lakshya ke liye raat din ek kar dete hain,\nTab jakar manzil milti hai.",
+        "quote": "Aaram ki duniya chhod kar,\nAap apne lakshya ke liye raat din ek kar dete hain,\nTab jakar manzil milti hai.",
         "caption": "No excuses, only execution 💯⚡"
     },
     {
@@ -400,13 +400,13 @@ MASTER_SHAYARI_ARCHIVE: List[Dict[str, str]] = [
     {
         "category": "ATTITUDE",
         "hook": "Sher ki khamoshi...",
-        "quote": "Sher jab shant hota hai toh dunya darti hai,\nKyunki shor machana kutton ka kaam hai,\nBadshah toh bas shant rehkar raaj karte hain.",
+        "quote": "Sher jab shant hota hai toh duniya darti hai,\nKyunki shor machana kutton ka kaam hai,\nBadshah toh bas shant rehkar raaj karte hain.",
         "caption": "Silence is the greatest roar 🦁👑"
     },
     {
         "category": "ATTITUDE",
         "hook": "Apna mayaar...",
-        "quote": "Hum unse dooriyan bana lete hain jahan kadar nahi hoti,\nKyunki jhuk kar rishte bachana hamara shiva nahi,\nIzzat hamari pehli shart hai.",
+        "quote": "Hum unse dooriyan bana lete hain jahan kadar nahi hoti,\nKyunki jhuk kar rishte bachana hamara fitrat nahi,\nIzzat hamari pehli shart hai.",
         "caption": "Self respect above all 🔥⚡"
     },
     {
@@ -418,7 +418,7 @@ MASTER_SHAYARI_ARCHIVE: List[Dict[str, str]] = [
     {
         "category": "ATTITUDE",
         "hook": "Mukabla...",
-        "quote": "Hamara mukabla kisi gair se nahi,\nHum kal se behtar banne ki koshish me hain,\nDunya toh bas dekhti reh jaayegi.",
+        "quote": "Hamara mukabla kisi gair se nahi,\nHum kal se behtar banne ki koshish me hain,\nDuniya toh bas dekhti reh jaayegi.",
         "caption": "Me vs Me only 🏆🔥"
     },
     {
@@ -516,7 +516,7 @@ MASTER_SHAYARI_ARCHIVE: List[Dict[str, str]] = [
     {
         "category": "MOHABBAT",
         "hook": "Aakhiri umeed...",
-        "quote": "Chahe saari dunya khilaf ho jaye,\nAgar tumhara hath mere hath me ho,\nToh dunya se ladne ka hosla milta hai.",
+        "quote": "Chahe saari duniya khilaf ho jaye,\nAgar tumhara hath mere hath me ho,\nToh duniya se ladne ka hosla milta hai.",
         "caption": "Together against the world ❤️🔥"
     },
 
@@ -536,7 +536,7 @@ MASTER_SHAYARI_ARCHIVE: List[Dict[str, str]] = [
     {
         "category": "TANHAI",
         "hook": "Toote sapne...",
-        "quote": "Sapne sajane me saalon lag jaate hain,\nPar kisi ek ke badal jaane se,\nPal bhar me saari dunya ujad jaati hai.",
+        "quote": "Sapne sajane me saalon lag jaate hain,\nPar kisi ek ke badal jaane se,\nPal bhar me saari duniya ujad jaati hai.",
         "caption": "Fragile dreams 💔⏳"
     },
     {
@@ -560,7 +560,7 @@ MASTER_SHAYARI_ARCHIVE: List[Dict[str, str]] = [
     {
         "category": "TANHAI",
         "hook": "Kismat ka khel...",
-        "quote": "Jinko humne apni jaan se zyada chaha,\nWo hi hume zinda laash bana kar chal diye,\nYe dunya ka dastoor hai.",
+        "quote": "Jinko humne apni jaan se zyada chaha,\nWo hi hume zinda laash bana kar chal diye,\nYe duniya ka dastoor hai.",
         "caption": "Heartbreak reality 💔🌧️"
     },
     {
@@ -604,7 +604,7 @@ MASTER_SHAYARI_ARCHIVE: List[Dict[str, str]] = [
     {
         "category": "ZINDAGI",
         "hook": "Kadar tab hoti hai...",
-        "quote": "Insaan ki keemat uske jane ke baad samajh aati hai,\nZinda rehte hue toh bas kamiyan nikali jaati hain,\nYe dunya ka kadwa sach hai.",
+        "quote": "Insaan ki keemat uske jane ke baad samajh aati hai,\nZinda rehte hue toh bas kamiyan nikali jaati hain,\nYe duniya ka kadwa sach hai.",
         "caption": "Value people before they are gone 📌🥀"
     },
     {
@@ -628,7 +628,7 @@ MASTER_SHAYARI_ARCHIVE: List[Dict[str, str]] = [
     {
         "category": "ZINDAGI",
         "hook": "Sachai ki taqat...",
-        "quote": "Jhooth bolkar dunya jeet sakte ho,\nLekin apna zameer haar jaate ho,\nSach me sukoon hai chahe anjaam kuch bhi ho.",
+        "quote": "Jhooth bolkar duniya jeet sakte ho,\nLekin apna zameer haar jaate ho,\nSach me sukoon hai chahe anjaam kuch bhi ho.",
         "caption": "Truth brings peace 🕊️🤍"
     },
     {
@@ -678,7 +678,7 @@ MASTER_SHAYARI_ARCHIVE: List[Dict[str, str]] = [
     {
         "category": "SUCCESS",
         "hook": "Shaant baithna...",
-        "quote": "Jab tak manzil na mile aaram haram hai,\nApna kaam karte raho shanti se,\nJab tumhara waqt aayega toh dunya khud jaan jaayegi.",
+        "quote": "Jab tak manzil na mile aaram haram hai,\nApna kaam karte raho shanti se,\nJab tumhara waqt aayega toh duniya khud jaan jaayegi.",
         "caption": "Stay focused, stay quiet 🤫💥"
     },
     {
@@ -696,7 +696,7 @@ MASTER_SHAYARI_ARCHIVE: List[Dict[str, str]] = [
     {
         "category": "SUCCESS",
         "hook": "Focus aisa rakho...",
-        "quote": "Ghodon ki daud me sher nahi bhaagte,\nHumara level alag hai,\nHum shor machaye bina dunya par raaj karte hain.",
+        "quote": "Ghodon ki daud me sher nahi bhaagte,\nHumara level alag hai,\nHum shor machaye bina duniya par raaj karte hain.",
         "caption": "Built different 👑🔥"
     },
     {
@@ -730,7 +730,7 @@ HOOK_VARIATIONS = [
     "Rishton ka sabse bada sabak...",
     "Insaan ki fitrat samajh lo...",
     "Maturity tab aati hai jab...",
-    "Dunya ke shor se door...",
+    "Duniya ke shor se door...",
     "Sabar ka phal meetha hota hai...",
     "Raaste akele tai karne ka nasha...",
     "Apna daur khud lana padega...",
@@ -746,7 +746,7 @@ LINE1_POOL = [
     "Apni pehchan banane ke liye bheed se nikalna padta hai",
     "Dard jab hadd se badhta hai toh aawaz kho deta hai",
     "Chhoti chhoti khushiyan hi zindagi ka asli sukoon hain",
-    "Dunya ki baaton par dhyan doge toh manzil kho baithenge",
+    "Duniya ki baaton par dhyan doge toh manzil kho baithenge",
     "Apne lakshya ke liye raat din ek karna padta hai",
     "Kamyabi unhi ko milti hai jo toofanon se ladte hain",
     "Sajde me gir kar har pareshani ka hal mil jaata hai",
@@ -760,11 +760,11 @@ LINE2_PUNCHLINES = [
     "isliye ab hum lafzon ke bajaye khamoshi se jawab dete hain.",
     "kyunki asal keemat unhi ki hoti hai jo shukr karna jaante hain.",
     "aur yahi tajarba insaan ko sachhi samajhdari sikhata hai.",
-    "tab jakar dunya aapke qadmon me aati hai.",
+    "tab jakar duniya aapke qadmon me aati hai.",
     "kyunki rab wahan khada hota hai jahan insaan haar jaata hai.",
     "isliye muskura kar har mushkil ko aasaan banana seekho.",
     "kyunki badla lena nahi balki aage nikal jaana hi asli jeet hai.",
-    "aur tabhi aapka naam dunya ke mayaar par chamakta hai.",
+    "aur tabhi aapka naam duniya ke mayaar par chamakta hai.",
     "kyunki wafadari wahan milti hai jahan niyat saaf hoti hai.",
     "aur wahi pal zindagi ko sabse khoobsurat bana deta hai."
 ]
@@ -834,24 +834,17 @@ class ShayariService:
             if h not in exclude:
                 return item
 
-        # 2. Try online API fallback
-        online = self.fetch_online_quote_fallback()
-        if online:
-            h = self.get_hash(online["quote"])
-            if h not in exclude:
-                return online
-
-        # 3. Use Procedural Generator (Over 150,000 unique permutations)
+        # 2. Use Procedural Hindi/Urdu Shayari Generator (never inject English quotes)
         for _ in range(50):
             proc = self.generate_procedural_quote(category or "AESTHETIC")
             h = self.get_hash(proc["quote"])
             if h not in exclude:
                 return proc
 
-        # Fallback to random choice with timestamp to prevent exact duplicate
+        # Fallback
         return {
             "category": "SUKOON",
             "hook": "Waqt sabko ek sabak sikhata hai...",
-            "quote": "Sukoon dunya ke shor me nahi,\nApne andar ki khamoshi me milta hai,\nJahan bas rab ki raza hoti hai.",
+            "quote": "Sukoon duniya ke shor me nahi,\nApne andar ki khamoshi me milta hai,\nJahan bas rab ki raza hoti hai.",
             "caption": "Sukoon khamoshi me hai 🤍✨"
         }

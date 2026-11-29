@@ -86,10 +86,10 @@ class AutoContentPipeline:
         ctas = [
             "Dil ko chhoo gaya toh comment me '🖤' zaroor likhna 👇",
             "Ye line kiski yaad dilati hai? Tag ya share karein ✨",
-            "Comment 'SUKOON' agar aapko bhi aisa lagta hai 🌙",
-            "Agree karte ho? Apni raay comment me batayein 💬",
-            "Late night thoughts ke liye save kar lo 🔖✨",
-            "Follow @stanger.man69 roz nayi dil chhoone wali shayari ke liye 🤍"
+            "Comment me 'SUKOON' likhein agar aapko bhi aisa lagta hai 🌙",
+            "Sahi kaha na? Apni raay comment me batayein 💬",
+            "Raat ke sukoon bhare khayalon ke liye save kar lo 🔖✨",
+            "Roz nayi dil chhoone wali shayari ke liye @stanger.man69 ko follow karein 🤍"
         ]
         smart_tags = self.hashtags.get_smart_hashtags(category=category, count=5, media_type=media_type)
         clean_base = (base_text or "").split("#")[0].strip()
