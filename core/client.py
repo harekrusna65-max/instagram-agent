@@ -140,15 +140,25 @@ class InstagramAgentClient:
         password: str,
         verification_code: str = ""
     ) -> Dict[str, Any]:
-        """Log into Instagram with username/password (and optional 2FA code) and persist session."""
+        """Log into Instagram with username/password (with legacy fallback) and persist session."""
+        uname = username.strip().lower()
+        code = verification_code.strip()
         try:
             new_cl = Client()
             self.cl = new_cl
             self._configure_ssl()
-            if verification_code.strip():
-                self.cl.login(username.strip(), password, verification_code=verification_code.strip())
-            else:
-                self.cl.login(username.strip(), password)
+            try:
+                if code:
+                    self.cl.login(uname, password, verification_code=code)
+                else:
+                    self.cl.login(uname, password)
+            except TypeError as te:
+                # Fallback to legacy login if Bloks CAA fails with NoneType
+                print(f"[!] CAA login TypeError ({te}), trying login_legacy...")
+                if hasattr(self.cl, "login_legacy"):
+                    self.cl.login_legacy(uname, password, verification_code=code)
+                else:
+                    raise te
 
             account = self.cl.account_info()
             self.user_id = str(self.cl.user_id)
@@ -170,7 +180,12 @@ class InstagramAgentClient:
             if "challenge" in low or "checkpoint" in low:
                 return {
                     "status": "challenge",
-                    "message": "Instagram security check triggered on cloud IP. Please use Session ID login or approve on your Instagram app."
+                    "message": "Instagram ne cloud IP par security check lagaya hai. Instagram app me 'This was me' approve karein ya Session ID tab se login karein."
+                }
+            if "nonetype" in low or "int()" in low:
+                return {
+                    "status": "error",
+                    "message": "Instagram cloud IP par password login block kar raha hai. Sabse easy: 'Session ID' tab par tap karke sessionid se 1-click login karein!"
                 }
             return {"status": "error", "message": err_str}
 
