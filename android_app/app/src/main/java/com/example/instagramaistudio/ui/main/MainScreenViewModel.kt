@@ -89,10 +89,10 @@ class MainScreenViewModel(
 
     fun triggerPostNow() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isActionLoading = true, actionMessage = "Designing & uploading image post...") }
+            _uiState.update { it.copy(isActionLoading = true, actionMessage = "Designing 3-slide swipeable Carousel & uploading...") }
             val res = client.triggerPost()
             res.onSuccess { msg ->
-                _uiState.update { it.copy(isActionLoading = false, actionMessage = "🎉 Post triggered! Live in ~15s.", isError = false) }
+                _uiState.update { it.copy(isActionLoading = false, actionMessage = "🎉 3-Slide Carousel triggered! Live in ~15s.", isError = false) }
                 refreshAll()
             }.onFailure { err ->
                 _uiState.update { it.copy(isActionLoading = false, actionMessage = "Error: ${err.message}", isError = true) }

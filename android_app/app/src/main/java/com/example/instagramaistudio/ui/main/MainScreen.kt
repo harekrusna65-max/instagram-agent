@@ -350,7 +350,7 @@ fun NativeStudioView(
                             .height(46.dp)
                     ) {
                         Text(
-                            if (state.useVoiceover) "🎬 Post 12s Reel with Voiceover NOW" else "🎬 Create & Post 12s Reel NOW",
+                            if (state.useVoiceover) "🎬 Post Shayar Reel (B-Roll + Voice) NOW" else "🎬 Post Cinematic B-Roll Reel NOW",
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp
                         )
@@ -365,7 +365,7 @@ fun NativeStudioView(
                             .fillMaxWidth()
                             .height(46.dp)
                     ) {
-                        Text("🖼️ Create & Post Image NOW", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("🖼️ Post 3-Slide Swipeable Carousel NOW", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
             }
