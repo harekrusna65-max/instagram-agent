@@ -18,12 +18,14 @@ data class InstagramStudioUiState(
     val status: ServerStatusData = ServerStatusData(),
     val stats: ProfileStatsData = ProfileStatsData(),
     val queue: List<ScheduledItemData> = emptyList(),
+    val serverLogs: List<String> = emptyList(),
     val isRefreshing: Boolean = false,
     val isActionLoading: Boolean = false,
     val actionMessage: String? = null,
     val isError: Boolean = false,
     val selectedTab: Int = 0, // 0 = Native Studio, 1 = Web Cloud Dashboard
-    val useVoiceover: Boolean = false
+    val useVoiceover: Boolean = true,
+    val voiceGender: String = "female"
 )
 
 class MainScreenViewModel(
@@ -47,12 +49,14 @@ class MainScreenViewModel(
             val statusRes = client.getStatus()
             val statsRes = client.getProfileStats()
             val queueRes = client.getScheduledList()
+            val logsRes = client.getLogs()
 
             _uiState.update { current ->
                 current.copy(
                     status = statusRes.getOrDefault(current.status),
                     stats = statsRes.getOrDefault(current.stats),
                     queue = queueRes.getOrDefault(current.queue),
+                    serverLogs = logsRes.getOrDefault(current.serverLogs),
                     isRefreshing = false
                 )
             }
@@ -63,11 +67,17 @@ class MainScreenViewModel(
         _uiState.update { it.copy(useVoiceover = enabled) }
     }
 
+    fun setVoiceGender(gender: String) {
+        _uiState.update { it.copy(voiceGender = gender) }
+    }
+
     fun triggerReelNow() {
         viewModelScope.launch {
             val isVoice = _uiState.value.useVoiceover
-            _uiState.update { it.copy(isActionLoading = true, actionMessage = "Rendering & uploading 12s Reel (${if (isVoice) "Voiceover + BGM" else "BGM Only"})...") }
-            val res = client.triggerReel(useVoiceover = isVoice)
+            val voice = _uiState.value.voiceGender
+            val voiceLabel = if (voice == "female") "Swara Female" else "Madhur Male"
+            _uiState.update { it.copy(isActionLoading = true, actionMessage = "Rendering & uploading Reel (${if (isVoice) "$voiceLabel Shayar Voice + BGM" else "BGM Only"})...") }
+            val res = client.triggerReel(useVoiceover = isVoice, voice = voice)
             res.onSuccess { msg ->
                 _uiState.update { it.copy(isActionLoading = false, actionMessage = "🎉 Reel triggered! Live in ~25s.", isError = false) }
                 refreshAll()
@@ -110,8 +120,9 @@ class MainScreenViewModel(
         }
         viewModelScope.launch {
             val isVoice = _uiState.value.useVoiceover
+            val voice = _uiState.value.voiceGender
             _uiState.update { it.copy(isActionLoading = true, actionMessage = "Publishing custom ${if (isReel) "Reel" else "Post"}...") }
-            val res = if (isReel) client.triggerReel(hook, quote, useVoiceover = isVoice) else client.triggerPost(quote)
+            val res = if (isReel) client.triggerReel(hook, quote, useVoiceover = isVoice, voice = voice) else client.triggerPost(quote)
             res.onSuccess {
                 _uiState.update { it.copy(isActionLoading = false, actionMessage = "🎉 Custom content sent to Instagram!", isError = false) }
                 refreshAll()

@@ -311,6 +311,35 @@ fun NativeStudioView(
                         )
                     }
 
+                    // Voice Narrator Selector (Swara Female vs Madhur Male)
+                    if (state.useVoiceover) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf("female" to "🌸 Swara (Female)", "male" to "👑 Madhur (Male)").forEach { (key, label) ->
+                                val selected = state.voiceGender == key
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (selected) PurpleAccent.copy(alpha = 0.25f) else CardBgLight)
+                                        .border(1.dp, if (selected) PurpleAccent else CardBorder, RoundedCornerShape(10.dp))
+                                        .clickable { viewModel.setVoiceGender(key) }
+                                        .padding(vertical = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        color = if (selected) Color.White else TextMuted,
+                                        fontSize = 11.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     Button(
                         onClick = { viewModel.triggerReelNow() },
                         enabled = !state.isActionLoading,
@@ -367,6 +396,38 @@ fun NativeStudioView(
                 items = state.queue,
                 onCancel = { id -> viewModel.cancelScheduled(id) }
             )
+        }
+
+        // 7. Live Cloud Server Logs
+        item {
+            ServerLogsCard(logs = state.serverLogs)
+        }
+    }
+}
+
+@Composable
+fun ServerLogsCard(logs: List<String>) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = CardBg),
+        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, CardBorder, RoundedCornerShape(18.dp))
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("📡 Live Cloud Auto-Pilot Logs", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            if (logs.isEmpty()) {
+                Text("No logs yet. Tap Refresh to fetch latest server logs.", color = TextMuted, fontSize = 11.sp)
+            } else {
+                logs.take(10).forEach { line ->
+                    Text(
+                        text = line,
+                        color = if (line.contains("Published") || line.contains("Authenticated") || line.contains("recorded")) EmeraldGreen else TextMuted,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp
+                    )
+                }
+            }
         }
     }
 }

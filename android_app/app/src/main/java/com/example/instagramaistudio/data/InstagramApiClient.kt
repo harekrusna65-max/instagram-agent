@@ -122,12 +122,33 @@ class InstagramApiClient(private val baseUrl: String = "https://instagram-agent-
         }
     }
 
-    suspend fun triggerReel(hook: String? = null, quote: String? = null, useVoiceover: Boolean = false): Result<String> = withContext(Dispatchers.IO) {
+    suspend fun getLogs(): Result<List<String>> = withContext(Dispatchers.IO) {
+        try {
+            val json = getRequest("$baseUrl/api/logs")
+            val obj = JSONObject(json)
+            val arr = obj.optJSONArray("logs") ?: JSONArray()
+            val list = mutableListOf<String>()
+            for (i in 0 until arr.length()) {
+                list.add(arr.optString(i, ""))
+            }
+            Result.success(list.reversed())
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun triggerReel(
+        hook: String? = null,
+        quote: String? = null,
+        useVoiceover: Boolean = true,
+        voice: String = "female"
+    ): Result<String> = withContext(Dispatchers.IO) {
         try {
             val params = mutableListOf<String>()
             if (!hook.isNullOrBlank()) params.add("hook=${URLEncoder.encode(hook, "UTF-8")}")
             if (!quote.isNullOrBlank()) params.add("quote=${URLEncoder.encode(quote, "UTF-8")}")
             params.add("use_voiceover=$useVoiceover")
+            params.add("voice=${URLEncoder.encode(voice, "UTF-8")}")
             val query = if (params.isNotEmpty()) "?" + params.joinToString("&") else ""
             val json = postRequest("$baseUrl/trigger/reel$query", "")
             val obj = JSONObject(json)
