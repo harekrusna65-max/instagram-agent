@@ -2,6 +2,7 @@ package com.example.instagramaistudio.ui.main
 
 import android.content.Intent
 import android.net.Uri
+import android.webkit.CookieManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
@@ -28,6 +29,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
@@ -1020,6 +1023,21 @@ fun getTomorrowIST(hour: Int, min: Int): String {
     return sdf.format(cal.time)
 }
 
+fun extractSessionIdFromCookie(cookieStr: String?): String? {
+    if (cookieStr.isNullOrBlank()) return null
+    val parts = cookieStr.split(";")
+    for (p in parts) {
+        val trimmed = p.trim()
+        if (trimmed.startsWith("sessionid=")) {
+            val valStr = trimmed.removePrefix("sessionid=").trim()
+            if (valStr.isNotEmpty() && valStr != "\"\"") {
+                return valStr
+            }
+        }
+    }
+    return null
+}
+
 @Composable
 fun InstagramLoginDialog(
     currentAccount: String,
@@ -1029,49 +1047,151 @@ fun InstagramLoginDialog(
     onDismiss: () -> Unit,
     onSubmit: (username: String, password: String, twoFactorCode: String, sessionId: String) -> Unit
 ) {
-    var useSessionIdMode by remember { mutableStateOf(false) }
+    // 0 = In-App Browser (Auto-captures sessionid from phone's own 5G IP!), 1 = Password, 2 = Session ID
+    var loginTab by remember { mutableStateOf(0) }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
     var twoFactorCode by remember { mutableStateOf("") }
     var sessionId by remember { mutableStateOf("") }
+    var autoCapturedOnce by remember { mutableStateOf(false) }
+    var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
-    AlertDialog(
+    Dialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
-        containerColor = CardBg,
-        titleContentColor = Color.White,
-        textContentColor = TextMuted,
-        title = {
-            Column {
-                Text("🔑 Instagram Account Login", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
-                Text("Current: $currentAccount", fontSize = 11.sp, color = TextMuted)
-            }
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                // Login Mode Toggle
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = CardBg),
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier
+                .fillMaxWidth(0.94f)
+                .border(1.dp, CardBorder, RoundedCornerShape(20.dp))
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    listOf(false to "Password", true to "Session ID").forEach { (isSid, label) ->
-                        val active = useSessionIdMode == isSid
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("🔑 Instagram Account Login", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
+                        Text("Current: $currentAccount", fontSize = 11.sp, color = TextMuted)
+                    }
+                    Text(
+                        "✕",
+                        color = TextMuted,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clickable(enabled = !isLoading) { onDismiss() }
+                            .padding(6.dp)
+                    )
+                }
+
+                // 3-Tab Mode Selector
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(0 to "🌐 Browser", 1 to "🔑 Password", 2 to "🍪 Session ID").forEach { (idx, label) ->
+                        val active = loginTab == idx
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(if (active) PurpleAccent.copy(alpha = 0.25f) else InputBg)
                                 .border(1.dp, if (active) PurpleAccent else CardBorder, RoundedCornerShape(8.dp))
-                                .clickable { useSessionIdMode = isSid }
+                                .clickable { loginTab = idx }
                                 .padding(vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(label, color = if (active) Color.White else TextMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(label, color = if (active) Color.White else TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
 
-                if (!useSessionIdMode) {
+                if (loginTab == 0) {
+                    Text(
+                        "Instagram me login karein — login hote hi session automatically server par sync ho jayega!",
+                        color = EmeraldGreen,
+                        fontSize = 11.sp,
+                        lineHeight = 14.sp
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(380.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .border(1.dp, CardBorder, RoundedCornerShape(12.dp))
+                    ) {
+                        AndroidView(
+                            factory = { ctx ->
+                                val cm = CookieManager.getInstance()
+                                cm.setAcceptCookie(true)
+                                WebView(ctx).apply {
+                                    cm.setAcceptThirdPartyCookies(this, true)
+                                    settings.javaScriptEnabled = true
+                                    settings.domStorageEnabled = true
+                                    settings.useWideViewPort = true
+                                    settings.loadWithOverviewMode = true
+                                    webViewClient = object : WebViewClient() {
+                                        override fun onPageFinished(view: WebView?, url: String?) {
+                                            super.onPageFinished(view, url)
+                                            if (!autoCapturedOnce && url != null && !url.contains("/accounts/login")) {
+                                                val sid = extractSessionIdFromCookie(cm.getCookie("https://www.instagram.com"))
+                                                if (!sid.isNullOrBlank()) {
+                                                    autoCapturedOnce = true
+                                                    onSubmit("", "", "", sid)
+                                                }
+                                            }
+                                        }
+                                    }
+                                    loadUrl("https://www.instagram.com/accounts/login/")
+                                    webViewRef = this
+                                }
+                            },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                autoCapturedOnce = false
+                                CookieManager.getInstance().removeAllCookies(null)
+                                CookieManager.getInstance().flush()
+                                webViewRef?.loadUrl("https://www.instagram.com/accounts/login/")
+                            },
+                            enabled = !isLoading,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("🔄 Fresh Login", color = TextMuted, fontSize = 11.sp)
+                        }
+                        Button(
+                            onClick = {
+                                val sid = extractSessionIdFromCookie(CookieManager.getInstance().getCookie("https://www.instagram.com"))
+                                if (!sid.isNullOrBlank()) {
+                                    onSubmit("", "", "", sid)
+                                } else {
+                                    onSubmit("", "", "", "")
+                                }
+                            },
+                            enabled = !isLoading,
+                            colors = ButtonDefaults.buttonColors(containerColor = PurpleAccent),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1.3f)
+                        ) {
+                            Text(if (isLoading) "Syncing..." else "✅ Sync Session Now", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        }
+                    }
+                } else if (loginTab == 1) {
                     OutlinedTextField(
                         value = username,
                         onValueChange = { username = it },
@@ -1123,6 +1243,15 @@ fun InstagramLoginDialog(
                         ),
                         modifier = Modifier.fillMaxWidth()
                     )
+                    Button(
+                        onClick = { onSubmit(username, password, twoFactorCode, "") },
+                        enabled = !isLoading,
+                        colors = ButtonDefaults.buttonColors(containerColor = PurpleAccent),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (isLoading) "Logging in..." else "Login with Password", fontWeight = FontWeight.Bold)
+                    }
                 } else {
                     OutlinedTextField(
                         value = sessionId,
@@ -1138,10 +1267,19 @@ fun InstagramLoginDialog(
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
-                        "Tip: Session ID login bypasses cloud IP security challenges.",
+                        "Tip: Browser tab use karne par sessionid manually copy nahi karna padega.",
                         color = TextMuted,
                         fontSize = 10.sp
                     )
+                    Button(
+                        onClick = { onSubmit("", "", "", sessionId) },
+                        enabled = !isLoading,
+                        colors = ButtonDefaults.buttonColors(containerColor = PurpleAccent),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (isLoading) "Connecting..." else "Connect Session ID", fontWeight = FontWeight.Bold)
+                    }
                 }
 
                 loginMessage?.let { msg ->
@@ -1153,27 +1291,6 @@ fun InstagramLoginDialog(
                     )
                 }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    if (useSessionIdMode) {
-                        onSubmit("", "", "", sessionId)
-                    } else {
-                        onSubmit(username, password, twoFactorCode, "")
-                    }
-                },
-                enabled = !isLoading,
-                colors = ButtonDefaults.buttonColors(containerColor = PurpleAccent),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Text(if (isLoading) "Logging in..." else "Login", fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isLoading) {
-                Text("Cancel", color = TextMuted)
-            }
         }
-    )
+    }
 }
