@@ -81,6 +81,20 @@ class AutoContentPipeline:
         except Exception as e:
             print(f"[!] Vault replenishment notice: {e}")
 
+    def _build_engaging_caption(self, base_text: str, category: str, media_type: str) -> str:
+        """Builds a high-retention caption with a comment/save CTA and 5 niche hashtags."""
+        ctas = [
+            "Dil ko chhoo gaya toh comment me '🖤' zaroor likhna 👇",
+            "Ye line kiski yaad dilati hai? Tag ya share karein ✨",
+            "Comment 'SUKOON' agar aapko bhi aisa lagta hai 🌙",
+            "Agree karte ho? Apni raay comment me batayein 💬",
+            "Late night thoughts ke liye save kar lo 🔖✨",
+            "Follow @stanger.man69 roz nayi dil chhoone wali shayari ke liye 🤍"
+        ]
+        smart_tags = self.hashtags.get_smart_hashtags(category=category, count=5, media_type=media_type)
+        clean_base = (base_text or "").split("#")[0].strip()
+        return f"{clean_base}\n\n{random.choice(ctas)}\n\n{smart_tags}"
+
     def create_and_post_image(
         self,
         quote: Optional[str] = None,
@@ -101,23 +115,19 @@ class AutoContentPipeline:
             if fresh:
                 quote = fresh["quote"]
                 category = category or fresh["category"]
-                caption_base = fresh["caption"].split("#")[0].strip()
-                smart_tags = self.hashtags.get_smart_hashtags(category=category)
-                caption = caption or f"{caption_base}\n\n{smart_tags}"
+                caption = caption or self._build_engaging_caption(fresh["caption"], category, "photo")
                 quote_id = fresh.get("id")
             else:
                 svc = ShayariService()
                 fresh_item = svc.get_unique_quote(category=category, exclude_hashes=get_all_used_quote_hashes())
                 quote = fresh_item["quote"]
                 category = category or fresh_item["category"]
-                smart_tags = self.hashtags.get_smart_hashtags(category=category)
-                caption = caption or f"{fresh_item['caption'].split('#')[0].strip()}\n\n{smart_tags}"
+                caption = caption or self._build_engaging_caption(fresh_item["caption"], category, "photo")
         else:
             category = category or "AESTHETIC POST"
             if not caption:
                 gen = self.ai.generate_caption(quote[:40], tone="poetic and aesthetic")
-                smart_tags = self.hashtags.get_smart_hashtags(category=category)
-                caption = f"{gen['caption'].split('#')[0].strip()}\n\n{smart_tags}"
+                caption = self._build_engaging_caption(gen["caption"], category, "photo")
 
         print(f"[*] Designing aesthetic post for: '{quote[:30]}...'")
         img_path = self.creator.create_aesthetic_post(quote=quote, category=category)
@@ -165,23 +175,17 @@ class AutoContentPipeline:
                 hook = hook or fresh["hook"]
                 quote = quote or fresh["quote"]
                 category = fresh.get("category", "AESTHETIC REELS")
-                caption_base = fresh["caption"].split("#")[0].strip()
-                smart_tags = self.hashtags.get_smart_hashtags(category=category)
-                caption = caption or f"{caption_base}\n\n{smart_tags}"
+                caption = caption or self._build_engaging_caption(fresh["caption"], category, "reel")
                 quote_id = fresh.get("id")
             else:
                 svc = ShayariService()
                 fresh_item = svc.get_unique_quote(exclude_hashes=get_all_used_quote_hashes())
                 hook = hook or fresh_item["hook"]
                 quote = quote or fresh_item["quote"]
-                smart_tags = self.hashtags.get_smart_hashtags(category=fresh_item["category"])
-                caption = caption or f"{fresh_item['caption'].split('#')[0].strip()}\n\n{smart_tags}"
+                caption = caption or self._build_engaging_caption(fresh_item["caption"], fresh_item["category"], "reel")
         elif not caption:
             gen = self.ai.generate_caption(f"{hook} {quote[:30]}", tone="viral aesthetic reel")
-            smart_tags = self.hashtags.get_smart_hashtags(category="VIRAL_REELS")
-            caption = f"{gen['caption'].split('#')[0].strip()}\n\n{smart_tags}"
-            smart_tags = self.hashtags.get_smart_hashtags(category="VIRAL_REELS")
-            caption = f"{gen['caption'].split('#')[0].strip()}\n\n{smart_tags}"
+            caption = self._build_engaging_caption(gen["caption"], category, "reel")
 
         combined_text = f"{hook or ''} {quote or ''}"
         voice_path = None

@@ -8,25 +8,35 @@ import random
 from typing import List
 
 HASHTAG_POOLS = {
-    "AESTHETIC_LOFI": [
-        "#aesthetic", "#lofi", "#chillvibes", "#nightthoughts", "#aestheticquotes",
-        "#ambient", "#midnightthoughts", "#soulful", "#peaceful", "#vibecheck",
-        "#aestheticvideos", "#visualsoflife", "#cinematic", "#darkaesthetic"
+    "SUKOON": [
+        "#sukoon", "#khamoshi", "#midnightthoughts", "#hindishayari",
+        "#urdupoetry", "#peacefulmind", "#aestheticshayari", "#dilkibaat"
     ],
-    "SHAYARI_POETRY": [
-        "#shayari", "#poetry", "#urdupoetry", "#hindishayari", "#dilkibaat",
-        "#khamoshi", "#alfaz", "#sukoon", "#shayarilover", "#sadshayari",
-        "#twolineshayari", "#dard", "#jazbaat", "#hindiquotes"
+    "ATTITUDE": [
+        "#selfrespect", "#attitudeshayari", "#hindiquotes", "#mindsetquotes",
+        "#motivationalshayari", "#sigmaquotes", "#apnatime", "#lifelessons"
     ],
-    "DEEP_LIFE_MINDSET": [
-        "#deepquotes", "#lifelessons", "#mindset", "#selfrespect", "#realitycheck",
-        "#truelines", "#wisdom", "#growth", "#focus", "#motivation",
-        "#maturity", "#inspirationalquotes", "#quoteoftheday", "#lifequotes"
+    "MOHABBAT": [
+        "#mohabbat", "#ishqshayari", "#loveshayari", "#romanticshayari",
+        "#dilkibaat", "#pyaar", "#urdushayari", "#aestheticquotes"
     ],
-    "VIRAL_REELS_TRENDING": [
-        "#reels", "#reelsinstagram", "#viralreels", "#trending", "#reelkarofeelkaro",
-        "#foryou", "#instareels", "#explorepage", "#viralvideo", "#reelitfeelit",
-        "#contentcreator", "#trendingnow", "#reelsindia"
+    "TANHAI": [
+        "#tanhai", "#sadshayari", "#dardshayari", "#brokenheartquotes",
+        "#twolineshayari", "#jazbaat", "#nightthoughts", "#hindipoetry"
+    ],
+    "ZINDAGI": [
+        "#zindagi", "#realitycheck", "#truelines", "#deepquotes",
+        "#maturity", "#hindishayari", "#lifequotes", "#shayarilover"
+    ],
+    "SUCCESS": [
+        "#successmindset", "#grindquotes", "#motivationalquotes", "#focus",
+        "#hindimotivation", "#hustleindia", "#dreamchasers", "#inspirationalquotes"
+    ],
+    "REEL_NICHE": [
+        "#hindireels", "#shayarireels", "#poetryreels", "#aestheticreels", "#urdupoetryreels"
+    ],
+    "POST_NICHE": [
+        "#shayariquotes", "#hindipoetry", "#urduquotes", "#aestheticposts", "#quoteoftheday"
     ]
 }
 
@@ -34,36 +44,43 @@ BRAND_TAGS = ["#stangerman69"]
 
 class HashtagRotator:
     def __init__(self):
-        self.pool_names = list(HASHTAG_POOLS.keys())
+        self.pool_names = ["SUKOON", "ATTITUDE", "MOHABBAT", "TANHAI", "ZINDAGI", "SUCCESS"]
         self.current_idx = 0
 
-    def get_smart_hashtags(self, category: str = "", count: int = 14) -> str:
+    def get_smart_hashtags(self, category: str = "", count: int = 5, media_type: str = "reel") -> str:
         """
-        Dynamically selects and blends hashtags:
-        - 1 Primary Pool matching category or rotational index
-        - 1 Viral Trending Pool
-        - Brand watermark tag
-        - Shuffled to prevent Instagram footprint detection
+        2026 Instagram Algorithm-Optimized Hashtag Selector:
+        - Uses 4-5 hyper-niche relevant tags (avoids 14-tag spam like #foryou #trending #viralreels)
+        - Zero duplicates guaranteed
+        - Matches media_type ('reel' vs 'photo') so feed posts never get #reels tags
         """
-        # Determine primary pool
-        cat_upper = category.upper()
-        if "SHAYARI" in cat_upper or "POETRY" in cat_upper:
-            primary_name = "SHAYARI_POETRY"
-        elif "SELF" in cat_upper or "LIFE" in cat_upper or "MINDSET" in cat_upper:
-            primary_name = "DEEP_LIFE_MINDSET"
-        elif "AESTHETIC" in cat_upper or "KHAMOSHI" in cat_upper:
-            primary_name = "AESTHETIC_LOFI"
-        else:
-            primary_name = self.pool_names[self.current_idx % len(self.pool_names)]
-            self.current_idx += 1
+        cat_upper = (category or "").upper()
+        primary_name = None
+        for key in self.pool_names:
+            if key in cat_upper:
+                primary_name = key
+                break
+
+        if not primary_name:
+            if "LOVE" in cat_upper:
+                primary_name = "MOHABBAT"
+            elif "SELF" in cat_upper or "FOCUS" in cat_upper:
+                primary_name = "ATTITUDE"
+            elif "DARD" in cat_upper or "SAD" in cat_upper:
+                primary_name = "TANHAI"
+            elif "KHAMOSHI" in cat_upper or "AESTHETIC" in cat_upper:
+                primary_name = "SUKOON"
+            else:
+                primary_name = self.pool_names[self.current_idx % len(self.pool_names)]
+                self.current_idx += 1
 
         primary_tags = HASHTAG_POOLS[primary_name]
-        viral_tags = HASHTAG_POOLS["VIRAL_REELS_TRENDING"]
+        type_tags = HASHTAG_POOLS["REEL_NICHE"] if media_type == "reel" else HASHTAG_POOLS["POST_NICHE"]
 
-        # Sample tags to ensure variety
-        k_primary = min(len(primary_tags), count // 2)
-        k_viral = min(len(viral_tags), count - k_primary - len(BRAND_TAGS))
+        k_primary = min(len(primary_tags), max(2, count - 2))
+        chosen = random.sample(primary_tags, k_primary) + [random.choice(type_tags)] + BRAND_TAGS
 
-        selected = random.sample(primary_tags, k_primary) + random.sample(viral_tags, k_viral) + BRAND_TAGS
-        random.shuffle(selected)
-        return " ".join(selected)
+        # Deduplicate preserving order
+        unique_tags = list(dict.fromkeys(chosen))[:count]
+        random.shuffle(unique_tags)
+        return " ".join(unique_tags)
