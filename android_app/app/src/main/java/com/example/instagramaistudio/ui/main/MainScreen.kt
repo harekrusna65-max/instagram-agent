@@ -3,6 +3,8 @@ package com.example.instagramaistudio.ui.main
 import android.content.Intent
 import android.net.Uri
 import android.webkit.CookieManager
+import android.webkit.WebChromeClient
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
@@ -1133,16 +1135,28 @@ fun InstagramLoginDialog(
                                 val cm = CookieManager.getInstance()
                                 cm.setAcceptCookie(true)
                                 WebView(ctx).apply {
+                                    isFocusable = true
+                                    isFocusableInTouchMode = true
+                                    setBackgroundColor(android.graphics.Color.parseColor("#0B0F1A"))
                                     cm.setAcceptThirdPartyCookies(this, true)
-                                    settings.javaScriptEnabled = true
-                                    settings.domStorageEnabled = true
-                                    settings.useWideViewPort = true
-                                    settings.loadWithOverviewMode = true
+                                    settings.apply {
+                                        javaScriptEnabled = true
+                                        domStorageEnabled = true
+                                        databaseEnabled = true
+                                        loadsImagesAutomatically = true
+                                        useWideViewPort = true
+                                        loadWithOverviewMode = true
+                                        mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                                        javaScriptCanOpenWindowsAutomatically = true
+                                        userAgentString = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.6478.122 Mobile Safari/537.36"
+                                    }
+                                    webChromeClient = WebChromeClient()
                                     webViewClient = object : WebViewClient() {
                                         override fun onPageFinished(view: WebView?, url: String?) {
                                             super.onPageFinished(view, url)
                                             if (!autoCapturedOnce && url != null && !url.contains("/accounts/login")) {
                                                 val sid = extractSessionIdFromCookie(cm.getCookie("https://www.instagram.com"))
+                                                    ?: extractSessionIdFromCookie(cm.getCookie("https://m.instagram.com"))
                                                 if (!sid.isNullOrBlank()) {
                                                     autoCapturedOnce = true
                                                     onSubmit("", "", "", sid)
