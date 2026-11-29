@@ -434,6 +434,131 @@ class MediaCreator:
         img.convert("RGB").save(filename, "JPEG", quality=95)
         return filename
 
+    def create_aesthetic_carousel(
+        self,
+        hook: str,
+        quote: str,
+        category: str = "AESTHETIC POETRY",
+        theme: Optional[str] = None
+    ) -> List[Path]:
+        """
+        Creates a 3-slide 1080x1350 (4:5 Portrait) Swipeable Carousel Post:
+        - Slide 1: Curiosity Hook Cover + 'SWIPE >>>' indicator
+        - Slide 2: Full Shayari with Champagne Gold Punchline
+        - Slide 3: Save / Share / Follow CTA Outro
+        """
+        W, H = 1080, 1350
+        palette = random.choice(PALETTES)
+        style_name = theme if theme in CARD_STYLES else random.choice(CARD_STYLES)
+        spec = palette.get("specular", (168, 85, 247))
+        m_x, m_y = 60, 115
+        card_w = W - 2 * m_x
+
+        base_bg = create_cinematic_background(W, H, palette)
+        card_layer = build_card_overlay(W, H, m_x, m_y, style_name, palette)
+        fonts = {
+            "sans_bold_med": get_font_by_type("sans_bold", 32),
+            "sans_small": get_font_by_type("sans_reg", 22),
+            "serif_hook": get_font_by_type("serif_bold", 54),
+            "serif_body": get_font_by_type("serif_bold", 46),
+            "quote_mark": get_font_by_type("serif_bold", 130)
+        }
+
+        timestamp = int(time.time())
+        slide_paths: List[Path] = []
+
+        # --- SLIDE 1: HOOK COVER ---
+        s1 = Image.alpha_composite(base_bg.copy(), card_layer)
+        d1 = ImageDraw.Draw(s1)
+        draw_verified_header(d1, m_x, m_y, card_w, category, self.handle, fonts, palette)
+        d1.text((m_x + 65, m_y + 150), "“", fill=(spec[0], spec[1], spec[2], 145), font=fonts["quote_mark"])
+
+        hook_txt = (hook or "Ye baat hamesha yaad rakhna...").strip()
+        h_lines = wrap_text(hook_txt, fonts["serif_hook"], card_w - 180, d1)
+        lh_h = 84
+        sy_h = (H - len(h_lines) * lh_h) // 2 + 20
+        for i, hl in enumerate(h_lines):
+            hb = d1.textbbox((0, 0), hl, font=fonts["serif_hook"])
+            hx = (W - (hb[2] - hb[0])) // 2
+            hy = sy_h + i * lh_h
+            d1.text((hx + 2, hy + 2), hl, fill=(0, 0, 0, 205), font=fonts["serif_hook"])
+            d1.text((hx, hy), hl, fill=(255, 248, 230), font=fonts["serif_hook"])
+
+        # Swipe pill
+        swipe_txt = "SWIPE TO READ   >>>"
+        sb = d1.textbbox((0, 0), swipe_txt, font=fonts["sans_small"])
+        sw = sb[2] - sb[0] + 44
+        sh = sb[3] - sb[1] + 20
+        sx = (W - sw) // 2
+        sy_pill = H - m_y - 105
+        d1.rounded_rectangle([sx, sy_pill, sx + sw, sy_pill + sh], radius=22, fill=(spec[0], spec[1], spec[2], 55), outline=(255, 218, 128, 180), width=2)
+        d1.text((sx + 22, sy_pill + 8), swipe_txt, fill=(255, 218, 128), font=fonts["sans_small"])
+        d1.text(((W - 40) // 2, H - m_y - 52), "1 / 3", fill=(148, 163, 184), font=fonts["sans_small"])
+
+        p1 = POSTS_DIR / f"carousel_{timestamp}_1.jpg"
+        s1.convert("RGB").save(p1, "JPEG", quality=95)
+        slide_paths.append(p1)
+
+        # --- SLIDE 2: MAIN SHAYARI ---
+        s2 = Image.alpha_composite(base_bg.copy(), card_layer)
+        d2 = ImageDraw.Draw(s2)
+        draw_verified_header(d2, m_x, m_y, card_w, category, self.handle, fonts, palette)
+        d2.text((m_x + 65, m_y + 145), "“", fill=(spec[0], spec[1], spec[2], 145), font=fonts["quote_mark"])
+
+        q_lines = wrap_text(quote, fonts["serif_body"], card_w - 180, d2)
+        lh_q = 78
+        sy_q = (H - len(q_lines) * lh_q) // 2 + 30
+        for i, ql in enumerate(q_lines):
+            qb = d2.textbbox((0, 0), ql, font=fonts["serif_body"])
+            qx = (W - (qb[2] - qb[0])) // 2
+            qy = sy_q + i * lh_q
+            d2.text((qx + 2, qy + 2), ql, fill=(0, 0, 0, 205), font=fonts["serif_body"])
+            is_last = (i == len(q_lines) - 1 and len(q_lines) > 1)
+            d2.text((qx, qy), ql, fill=(255, 218, 128) if is_last else (248, 250, 252), font=fonts["serif_body"])
+
+        num_bars = 26
+        bar_w, bar_gap = 6, 8
+        start_bx = (W - (num_bars * (bar_w + bar_gap) - bar_gap)) // 2
+        bar_base_y = H - m_y - 105
+        for bi in range(num_bars):
+            bh = int(12 + 28 * (math.sin(bi * 0.45) ** 2))
+            bx1 = start_bx + bi * (bar_w + bar_gap)
+            col_r = int(spec[0] + (255 - spec[0]) * (bi / num_bars))
+            col_g = int(spec[1] + (218 - spec[1]) * (bi / num_bars))
+            col_b = int(spec[2] + (128 - spec[2]) * (bi / num_bars))
+            d2.rounded_rectangle([bx1, bar_base_y - bh, bx1 + bar_w, bar_base_y], radius=3, fill=(col_r, col_g, col_b, 210))
+        d2.text(((W - 40) // 2, H - m_y - 52), "2 / 3", fill=(148, 163, 184), font=fonts["sans_small"])
+
+        p2 = POSTS_DIR / f"carousel_{timestamp}_2.jpg"
+        s2.convert("RGB").save(p2, "JPEG", quality=95)
+        slide_paths.append(p2)
+
+        # --- SLIDE 3: SAVE & FOLLOW OUTRO ---
+        s3 = Image.alpha_composite(base_bg.copy(), card_layer)
+        d3 = ImageDraw.Draw(s3)
+        draw_verified_header(d3, m_x, m_y, card_w, category, self.handle, fonts, palette)
+
+        outro_lines = [
+            ("Dil ko chhoo gaya?", (255, 218, 128), fonts["serif_hook"]),
+            ("Save this for 2 AM thoughts", (248, 250, 252), fonts["serif_body"]),
+            (f"Follow {self.handle} for daily shayari", (180, 195, 215), fonts["sans_bold_med"])
+        ]
+        oy = (H - 280) // 2
+        for txt, col, fnt in outro_lines:
+            ob = d3.textbbox((0, 0), txt, font=fnt)
+            ox = (W - (ob[2] - ob[0])) // 2
+            d3.text((ox + 2, oy + 2), txt, fill=(0, 0, 0, 190), font=fnt)
+            d3.text((ox, oy), txt, fill=col, font=fnt)
+            oy += 100
+
+        d3.text(((W - 40) // 2, H - m_y - 52), "3 / 3", fill=(148, 163, 184), font=fonts["sans_small"])
+
+        p3 = POSTS_DIR / f"carousel_{timestamp}_3.jpg"
+        s3.convert("RGB").save(p3, "JPEG", quality=95)
+        slide_paths.append(p3)
+
+        return slide_paths
+
     def create_aesthetic_reel(
         self,
         hook: str,

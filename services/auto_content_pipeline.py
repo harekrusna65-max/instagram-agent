@@ -99,9 +99,11 @@ class AutoContentPipeline:
         self,
         quote: Optional[str] = None,
         category: Optional[str] = None,
-        caption: Optional[str] = None
+        caption: Optional[str] = None,
+        carousel: bool = True,
+        hook: Optional[str] = None
     ) -> Dict[str, Any]:
-        """Generate an aesthetic image post and upload it to Instagram with strict anti-duplicate guarantee."""
+        """Generate an aesthetic 3-slide Carousel (or single image) post and upload it to Instagram with strict anti-duplicate guarantee."""
         self._ensure_vault_replenished()
         quote_id = None
 
@@ -113,6 +115,7 @@ class AutoContentPipeline:
         if not quote:
             fresh = get_fresh_quote(category)
             if fresh:
+                hook = hook or fresh.get("hook")
                 quote = fresh["quote"]
                 category = category or fresh["category"]
                 caption = caption or self._build_engaging_caption(fresh["caption"], category, "photo")
@@ -120,21 +123,34 @@ class AutoContentPipeline:
             else:
                 svc = ShayariService()
                 fresh_item = svc.get_unique_quote(category=category, exclude_hashes=get_all_used_quote_hashes())
+                hook = hook or fresh_item.get("hook")
                 quote = fresh_item["quote"]
                 category = category or fresh_item["category"]
                 caption = caption or self._build_engaging_caption(fresh_item["caption"], category, "photo")
         else:
             category = category or "AESTHETIC POST"
+            hook = hook or "Ye baat hamesha yaad rakhna..."
             if not caption:
                 gen = self.ai.generate_caption(quote[:40], tone="poetic and aesthetic")
                 caption = self._build_engaging_caption(gen["caption"], category, "photo")
 
-        print(f"[*] Designing aesthetic post for: '{quote[:30]}...'")
-        img_path = self.creator.create_aesthetic_post(quote=quote, category=category)
-        print(f"[✓] Image created: {img_path}")
-
-        print("[*] Uploading image post to Instagram...")
-        res = self.post_service.publish_now(str(img_path), "photo", caption)
+        if carousel:
+            print(f"[*] Designing 3-slide swipeable Carousel for: '{quote[:30]}...'")
+            slide_paths = self.creator.create_aesthetic_carousel(hook=hook or "", quote=quote, category=category)
+            print(f"[✓] Carousel created ({len(slide_paths)} slides)")
+            try:
+                print("[*] Uploading 3-slide Carousel post to Instagram...")
+                res = self.post_service.publish_carousel([str(p) for p in slide_paths], caption)
+            except Exception as ce:
+                print(f"[!] Carousel upload fallback to single image ({ce})...")
+                img_path = self.creator.create_aesthetic_post(quote=quote, category=category)
+                res = self.post_service.publish_now(str(img_path), "photo", caption)
+        else:
+            print(f"[*] Designing aesthetic post for: '{quote[:30]}...'")
+            img_path = self.creator.create_aesthetic_post(quote=quote, category=category)
+            print(f"[✓] Image created: {img_path}")
+            print("[*] Uploading image post to Instagram...")
+            res = self.post_service.publish_now(str(img_path), "photo", caption)
         
         # Permanently record quote as published and mark as used (Strict anti-duplicate)
         record_quote_published(quote, hook=category or "", category=category or "", media_type="photo")

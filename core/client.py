@@ -167,6 +167,19 @@ class InstagramAgentClient:
         self._safe_delay()
         return media
 
+    def post_album(self, photo_paths: List[str], caption: str) -> Media:
+        """Upload a multi-slide carousel/album post."""
+        self._safe_delay(2.0, 4.5)
+        resolved_paths = []
+        for p in photo_paths:
+            rp = Path(p).resolve()
+            if not rp.exists():
+                raise FileNotFoundError(f"Carousel slide not found at {rp}")
+            resolved_paths.append(rp)
+        media = self.cl.album_upload(resolved_paths, caption=caption)
+        self._safe_delay()
+        return media
+
     def post_reel(self, video_path: str, caption: str, thumbnail_path: Optional[str] = None) -> Media:
         """Upload a reel/video post."""
         self._safe_delay(2.0, 5.0)

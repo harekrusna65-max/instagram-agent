@@ -2,7 +2,7 @@
 Post & Reel Publishing and Scheduling Service
 """
 
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
 from pathlib import Path
 from core.client import InstagramAgentClient
 from database.db import (
@@ -30,6 +30,16 @@ class PostService:
         else:
             raise ValueError(f"Unsupported media type: {media_type}. Must be 'photo' or 'reel'.")
 
+        return {
+            "success": True,
+            "media_id": media.id,
+            "code": getattr(media, "code", None),
+            "url": f"https://www.instagram.com/p/{media.code}/" if getattr(media, "code", None) else None
+        }
+
+    def publish_carousel(self, media_paths: List[str], caption: str) -> Dict[str, Any]:
+        """Publish a multi-slide carousel post immediately."""
+        media = self.client.post_album(media_paths, caption)
         return {
             "success": True,
             "media_id": media.id,
