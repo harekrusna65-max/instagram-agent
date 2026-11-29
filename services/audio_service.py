@@ -225,6 +225,7 @@ class AudioService:
         # Option: hi-IN-MadhurNeural (Deep, masculine Male voiceover)
         self.set_voice(voice)
         self.last_used_track: Optional[Path] = None
+        self.last_sync_info: dict = {}
 
     def set_voice(self, voice: str):
         v_clean = (voice or "female").lower().strip()
@@ -264,15 +265,54 @@ class AudioService:
         print(f"[BGM Match] Detected Mood: '{mood.upper()}'. Selected Track: {bg_music.name}")
         return bg_music
 
-    async def _create_voiceover_async(self, text: str, output_path: Path):
+    async def _create_voiceover_async(self, text: str, output_path: Path) -> list:
         # Format text with natural poetic rate & pitch from profile
+        # Stream chunks to capture SentenceBoundary timestamps for exact karaoke sync
         communicate = edge_tts.Communicate(
             text,
             self.voice,
             rate=self.profile.get("rate", "-6%"),
-            pitch=self.profile.get("pitch", "-1Hz")
+            pitch=self.profile.get("pitch", "-1Hz"),
+            boundary="SentenceBoundary"
         )
-        await communicate.save(str(output_path))
+        boundaries = []
+        with open(output_path, "wb") as f:
+            async for chunk in communicate.stream():
+                if chunk["type"] == "audio":
+                    f.write(chunk["data"])
+                elif chunk["type"] == "SentenceBoundary":
+                    boundaries.append({
+                        "offset_sec": chunk["offset"] / 10_000_000.0,
+                        "duration_sec": chunk["duration"] / 10_000_000.0,
+                        "text": chunk.get("text", "")
+                    })
+        return boundaries
+
+    def extract_audio_envelope(self, audio_path: Path, fps: int = 30, delay_sec: float = 0.45) -> list:
+        """Extracts a lightweight per-frame RMS amplitude envelope (0.0 to 1.0) for real-time reactive equalizer bars."""
+        try:
+            import numpy as np
+            sample_rate = 3000
+            samples_per_frame = sample_rate // fps
+            cmd = [
+                FFMPEG_EXE, "-i", str(audio_path),
+                "-f", "s16le", "-ac", "1", "-ar", str(sample_rate), "-"
+            ]
+            res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            if not res.stdout:
+                return []
+            samples = np.frombuffer(res.stdout, dtype=np.int16).astype(np.float32)
+            num_frames = len(samples) // samples_per_frame
+            if num_frames <= 0:
+                return []
+            frames = samples[:num_frames * samples_per_frame].reshape(num_frames, samples_per_frame)
+            rms = np.sqrt(np.mean(frames ** 2, axis=1))
+            max_rms = float(np.max(rms)) or 1.0
+            env = (rms / max_rms).tolist()
+            delay_frames = int(round(delay_sec * fps))
+            return ([0.0] * delay_frames) + env
+        except Exception:
+            return []
 
     def generate_poetic_voiceover(
         self,
@@ -285,6 +325,7 @@ class AudioService:
         Creates an authentic, human-like emotional poetic voiceover.
         Transliterates to natural Devanagari Hindi so edge-tts pronounces words with genuine
         Urdu/Hindi lehza and soulful inflections rather than synthetic English phonemes.
+        Also computes exact hook_end_sec, speech_end_sec, and audio_envelope in self.last_sync_info.
         Returns: (voice_file_path, duration_seconds)
         """
         if voice:
@@ -311,15 +352,32 @@ class AudioService:
             else:
                 poetic_text += f"{l}... —\n\n"
         
+        boundaries = []
         try:
-            asyncio.run(self._create_voiceover_async(poetic_text, out_path))
+            boundaries = asyncio.run(self._create_voiceover_async(poetic_text, out_path))
         except Exception as e:
             print(f"[!] Primary voice notice ({e}), switching to hi-IN-SwaraNeural...")
             self.set_voice("female")
-            asyncio.run(self._create_voiceover_async(poetic_text, out_path))
+            boundaries = asyncio.run(self._create_voiceover_async(poetic_text, out_path))
 
         duration = get_media_duration(out_path)
-        print(f"[VOICEOVER] Generated {duration:.2f}s of soulful {self.profile['name']} voiceover at: {out_path.name}")
+        lead_delay = 0.45  # matches adelay=450|450 in attach_audio_to_video
+        if len(boundaries) >= 2:
+            hook_end_sec = boundaries[1]["offset_sec"] + lead_delay
+        elif len(boundaries) == 1:
+            hook_end_sec = boundaries[0]["offset_sec"] + boundaries[0]["duration_sec"] + lead_delay
+        else:
+            hook_end_sec = 3.0
+
+        speech_end_sec = duration + lead_delay
+        envelope = self.extract_audio_envelope(out_path, fps=30, delay_sec=lead_delay)
+        self.last_sync_info = {
+            "hook_end_sec": hook_end_sec,
+            "speech_end_sec": speech_end_sec,
+            "envelope": envelope
+        }
+
+        print(f"[VOICEOVER] Generated {duration:.2f}s of soulful {self.profile['name']} voiceover (Hook ends at {hook_end_sec:.2f}s) at: {out_path.name}")
         return out_path, duration
 
     def attach_audio_to_video(

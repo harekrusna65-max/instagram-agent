@@ -203,12 +203,17 @@ class AutoContentPipeline:
         else:
             total_duration = float(duration_sec)
 
-        # Step 1: Render Video matching exact duration
+        # Step 1: Render Video matching exact duration & voiceover sync
+        sync_info = self.audio_service.last_sync_info if (use_voiceover and voice_path) else {}
         print(f"[*] Step 1: Rendering vertical aesthetic video reel ({total_duration}s)...")
         raw_reel_path = self.creator.create_aesthetic_reel(
             hook=hook,
             quote=quote,
-            duration_sec=int(total_duration)
+            category=category or "AESTHETIC REELS",
+            duration_sec=int(total_duration),
+            hook_end_sec=sync_info.get("hook_end_sec"),
+            speech_end_sec=sync_info.get("speech_end_sec"),
+            audio_envelope=sync_info.get("envelope")
         )
         print(f"[✓] Reel video rendered: {raw_reel_path}")
 

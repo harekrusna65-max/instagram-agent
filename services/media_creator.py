@@ -71,8 +71,91 @@ PALETTES = [
         ],
         "accent_badge": (167, 243, 208),
         "specular": (16, 185, 129)
+    },
+    {
+        "name": "crimson_velvet",
+        "top": (24, 10, 18),
+        "bot": (8, 4, 8),
+        "orbs": [
+            (0.22, 0.24, 290, (225, 29, 72, 42)),   # Crimson
+            (0.80, 0.34, 310, (245, 158, 11, 34)),  # Gold
+            (0.32, 0.76, 270, (190, 24, 93, 32)),   # Deep Rose
+            (0.74, 0.72, 240, (251, 113, 133, 28))  # Blush
+        ],
+        "accent_badge": (253, 164, 175),
+        "specular": (244, 63, 94)
+    },
+    {
+        "name": "rose_dusk",
+        "top": (20, 14, 28),
+        "bot": (7, 5, 12),
+        "orbs": [
+            (0.24, 0.20, 280, (236, 72, 153, 40)),  # Pink Dusk
+            (0.78, 0.38, 300, (168, 85, 247, 38)),  # Violet
+            (0.30, 0.76, 270, (251, 191, 36, 32)),  # Warm Gold
+            (0.75, 0.74, 250, (244, 114, 182, 28))  # Rose
+        ],
+        "accent_badge": (249, 168, 212),
+        "specular": (236, 72, 153)
+    },
+    {
+        "name": "arctic_obsidian",
+        "top": (10, 18, 28),
+        "bot": (4, 7, 13),
+        "orbs": [
+            (0.20, 0.22, 290, (56, 189, 248, 40)),  # Sky Cyan
+            (0.82, 0.36, 310, (99, 102, 241, 38)),  # Indigo
+            (0.32, 0.78, 270, (250, 204, 21, 28)),  # Gold
+            (0.74, 0.70, 250, (45, 212, 191, 30))   # Teal
+        ],
+        "accent_badge": (186, 230, 253),
+        "specular": (56, 189, 248)
     }
 ]
+
+CARD_STYLES = ["glassmorphism", "editorial", "cinema_gold"]
+
+VIRAL_CTAS = [
+    "Save this for 2 AM thoughts  •  Tag someone special",
+    "Dil ko chhoo gaya toh like & save zaroor karein",
+    "Share on your story  •  Follow @stanger.man69",
+    "Comment 'SUKOON' for more deep shayari in DM",
+    "Save for late night thoughts  •  Share with your person",
+    "Har lafz me ek ehsaas hai  •  Double tap to feel it"
+]
+
+def build_card_overlay(W: int, H: int, m_x: int, m_y: int, style_name: str, palette: Dict) -> Image.Image:
+    """Builds a reusable luxury card overlay in one of 3 rotating visual styles."""
+    card_overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    cd = ImageDraw.Draw(card_overlay)
+    spec = palette.get("specular", (168, 85, 247))
+
+    # Ambient drop shadow
+    cd.rounded_rectangle([m_x - 4, m_y - 4, W - m_x + 4, H - m_y + 4], radius=46, fill=(0, 0, 0, 95))
+
+    if style_name == "editorial":
+        # Viral Minimalist Charcoal Editorial Card
+        cd.rounded_rectangle([m_x, m_y, W - m_x, H - m_y], radius=36, fill=(15, 17, 24, 222), outline=(255, 255, 255, 42), width=2)
+        cd.line([m_x + 55, m_y + 125, W - m_x - 55, m_y + 125], fill=(255, 255, 255, 28), width=1)
+    elif style_name == "cinema_gold":
+        # Luxury Double-Bordered Gold Cinema Frame
+        cd.rounded_rectangle([m_x, m_y, W - m_x, H - m_y], radius=32, fill=(10, 12, 20, 205), outline=(255, 218, 128, 95), width=2)
+        cd.rounded_rectangle([m_x + 14, m_y + 14, W - m_x - 14, H - m_y - 14], radius=24, outline=(255, 218, 128, 36), width=1)
+        cd.line([m_x + 60, m_y + 128, W - m_x - 60, m_y + 128], fill=(255, 218, 128, 55), width=1)
+    else:
+        # Signature Frosted Glassmorphism + Specular Highlight + Subtle Divider
+        cd.rounded_rectangle([m_x, m_y, W - m_x, H - m_y], radius=44, fill=(14, 18, 34, 192), outline=(255, 255, 255, 36), width=2)
+        cd.line([m_x + 55, m_y + 128, W - m_x - 55, m_y + 128], fill=(spec[0], spec[1], spec[2], 55), width=1)
+
+    # Specular light reflection on top edge
+    for lx in range(m_x + 50, W - m_x - 50):
+        rel = (lx - (m_x + 50)) / (W - 2 * m_x - 100)
+        alpha = int(215 * (math.sin(rel * 3.14159) ** 2))
+        cd.point((lx, m_y + 1), fill=(255, 255, 255, alpha))
+        cd.point((lx, m_y + 2), fill=(spec[0], spec[1], spec[2], int(alpha * 0.45)))
+
+    return card_overlay
+
 
 def get_font_by_type(font_type: str, size: int) -> ImageFont.FreeTypeFont:
     """Robust multi-platform font loader (Windows & Linux)."""
@@ -273,32 +356,19 @@ class MediaCreator:
         theme: Optional[str] = None
     ) -> Path:
         """
-        Creates a high-resolution 1080x1350 (4:5 Portrait) modern, professional graphic card.
+        Creates a high-resolution 1080x1350 (4:5 Portrait) modern, professional graphic card
+        with rotating luxury visual styles and viral engagement CTAs.
         """
         W, H = 1080, 1350
         palette = random.choice(PALETTES)
+        style_name = theme if theme in CARD_STYLES else random.choice(CARD_STYLES)
         base_bg = create_cinematic_background(W, H, palette)
 
-        # Frosted glass card geometry
+        # Card geometry
         m_x, m_y = 60, 115
         card_w = W - 2 * m_x
-        card_h = H - 2 * m_y
 
-        card_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        cd = ImageDraw.Draw(card_layer)
-
-        # Ambient card shadow
-        cd.rounded_rectangle([m_x - 3, m_y - 3, W - m_x + 3, H - m_y + 3], radius=44, fill=(0, 0, 0, 95))
-        # Translucent glass body with subtle border
-        cd.rounded_rectangle([m_x, m_y, W - m_x, H - m_y], radius=42, fill=(18, 22, 38, 185), outline=(255, 255, 255, 36), width=2)
-
-        # Specular light reflection on top edge
-        for lx in range(m_x + 50, W - m_x - 50):
-            rel = (lx - (m_x + 50)) / (W - 2 * m_x - 100)
-            alpha = int(220 * (math.sin(rel * 3.14159) ** 2))
-            cd.point((lx, m_y + 1), fill=(255, 255, 255, alpha))
-            cd.point((lx, m_y + 2), fill=(210, 225, 255, int(alpha * 0.5)))
-
+        card_layer = build_card_overlay(W, H, m_x, m_y, style_name, palette)
         img = Image.alpha_composite(base_bg, card_layer)
         draw = ImageDraw.Draw(img)
 
@@ -314,13 +384,14 @@ class MediaCreator:
         draw_verified_header(draw, m_x, m_y, card_w, category, self.handle, fonts, palette)
 
         # 2. Large Stylized Opening Quote
-        draw.text((m_x + 65, m_y + 125), "“", fill=(130, 110, 195, 175), font=fonts["quote_mark"])
+        spec = palette.get("specular", (168, 85, 247))
+        draw.text((m_x + 65, m_y + 145), "“", fill=(spec[0], spec[1], spec[2], 145), font=fonts["quote_mark"])
 
         # 3. Poetic Lines
         lines = wrap_text(quote, fonts["serif_body"], card_w - 180, draw)
-        line_height = 76
+        line_height = 78
         total_text_h = len(lines) * line_height
-        start_y = (H - total_text_h) // 2 + 35
+        start_y = (H - total_text_h) // 2 + 40
 
         for i, line in enumerate(lines):
             lb = draw.textbbox((0, 0), line, font=fonts["serif_body"])
@@ -334,26 +405,29 @@ class MediaCreator:
             text_color = (255, 218, 128) if is_last else (248, 250, 252)
             draw.text((x, y), line, fill=text_color, font=fonts["serif_body"])
 
-        # 4. Audio Waveform Spectrum (Bottom of card)
-        num_bars = 24
+        # 4. Palette-Matched Audio Waveform Spectrum (Bottom of card)
+        num_bars = 26
         bar_w, bar_gap = 6, 8
         total_w = num_bars * (bar_w + bar_gap) - bar_gap
         start_bx = (W - total_w) // 2
-        bar_base_y = H - m_y - 110
+        bar_base_y = H - m_y - 115
 
         for bi in range(num_bars):
-            bh = int(12 + 28 * (math.sin(bi * 0.45) ** 2))
+            bh = int(12 + 30 * (math.sin(bi * 0.45) ** 2))
             bx1 = start_bx + bi * (bar_w + bar_gap)
             bx2 = bx1 + bar_w
             by1 = bar_base_y - bh
             by2 = bar_base_y
-            draw.rounded_rectangle([bx1, by1, bx2, by2], radius=3, fill=(168, 85, 247, 200))
+            col_r = int(spec[0] + (255 - spec[0]) * (bi / num_bars))
+            col_g = int(spec[1] + (218 - spec[1]) * (bi / num_bars))
+            col_b = int(spec[2] + (128 - spec[2]) * (bi / num_bars))
+            draw.rounded_rectangle([bx1, by1, bx2, by2], radius=3, fill=(col_r, col_g, col_b, 210))
 
-        # 5. Aesthetic Footer Note
-        footer_txt = "Save for late night thoughts • Share with someone special"
+        # 5. Rotating Viral Engagement Footer CTA
+        footer_txt = random.choice(VIRAL_CTAS)
         fb = draw.textbbox((0, 0), footer_txt, font=fonts["sans_small"])
         fw = fb[2] - fb[0]
-        draw.text(((W - fw) // 2, H - m_y - 65), footer_txt, fill=(148, 163, 184), font=fonts["sans_small"])
+        draw.text(((W - fw) // 2, H - m_y - 68), footer_txt, fill=(148, 163, 184), font=fonts["sans_small"])
 
         timestamp = int(time.time())
         filename = POSTS_DIR / f"post_{timestamp}.jpg"
@@ -366,15 +440,18 @@ class MediaCreator:
         quote: str,
         category: str = "AESTHETIC REELS",
         duration_sec: int = 12,
-        fps: int = 30
+        fps: int = 30,
+        hook_end_sec: Optional[float] = None,
+        speech_end_sec: Optional[float] = None,
+        audio_envelope: Optional[List[float]] = None
     ) -> Path:
         """
         Creates a vertical 1080x1920 (9:16) MP4 video reel with:
-        - Real Cinematic Video B-Roll (from assets/backgrounds/ or procedural rainy night city)
-        - Word-by-Word Glowing Champagne Gold Karaoke Animation
-        - Verified Creator Header (@stanger.man69 + Blue Badge)
-        - Real-time Dancing Audio Spectrum Equalizer
-        - Specular Frosted Glassmorphism card & 35mm film grain
+        - 6 Luxury Color Palettes + 3 Rotating Card Designs
+        - Floating Golden Stardust Particles & Cinematic Rain/Bokeh
+        - Voice-Synced Word-by-Word Glowing Champagne Gold Karaoke Animation
+        - Real-Time Voice-Reactive Audio Spectrum Equalizer
+        - High-CTR Fully-Lit Cover Thumbnail
         """
         W, H = 1080, 1920
         total_frames = duration_sec * fps
@@ -392,7 +469,6 @@ class MediaCreator:
         # Card geometry
         m_x, m_y = 65, 200
         card_w = W - 2 * m_x
-        card_h = H - 2 * m_y
 
         dummy_img = Image.new("RGB", (W, H))
         d_draw = ImageDraw.Draw(dummy_img)
@@ -408,42 +484,56 @@ class MediaCreator:
             broll_cap = cv2.VideoCapture(str(chosen_clip))
             print(f"[B-Roll] Using video background from assets/backgrounds/: {chosen_clip.name}")
         else:
-            print("[B-Roll] Using procedural cinematic rainy night city traffic simulation")
+            print("[B-Roll] Using procedural cinematic night bokeh & golden stardust simulation")
 
-        # Procedural Rain Simulation Assets
-        num_drops = 70
+        # Procedural Rain & Floating Golden Stardust Particles
+        num_drops = 55
         raindrops = [
             {
                 "x": random.randint(30, W - 30),
                 "y": random.randint(0, H),
-                "r": random.uniform(2.0, 4.5),
-                "speed": random.uniform(0.7, 2.6),
-                "streak": random.uniform(5.0, 15.0)
+                "r": random.uniform(2.0, 4.0),
+                "speed": random.uniform(0.8, 2.4),
+                "streak": random.uniform(6.0, 14.0)
             }
             for _ in range(num_drops)
         ]
+        stardust = [
+            {
+                "x": random.uniform(40, W - 40),
+                "y": random.uniform(40, H - 40),
+                "r": random.uniform(1.8, 4.2),
+                "vy": random.uniform(-1.1, -0.35),
+                "vx": random.uniform(-0.25, 0.25),
+                "phase": random.uniform(0, 6.28)
+            }
+            for _ in range(36)
+        ]
 
-        # Night city traffic bokeh orbs
+        # Night city traffic bokeh orbs + rotating style
         palette = random.choice(PALETTES)
+        style_name = random.choice(CARD_STYLES)
+        spec = palette.get("specular", (168, 85, 247))
         base_ambient_bg = create_cinematic_background(W, H, palette)
 
-        # Pre-render Specular Frosted Glass Card ONCE outside loop to save 200MB+ RAM on cloud instances
-        card_overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        cd = ImageDraw.Draw(card_overlay)
-        cd.rounded_rectangle([m_x, m_y, W - m_x, H - m_y], radius=44, fill=(14, 18, 34, 192), outline=(255, 255, 255, 34), width=2)
-        for lx in range(m_x + 50, W - m_x - 50):
-            rel = (lx - (m_x + 50)) / (W - 2 * m_x - 100)
-            alpha = int(210 * (math.sin(rel * 3.14159) ** 2))
-            cd.point((lx, m_y + 1), fill=(255, 255, 255, alpha))
+        # Pre-render Card + Verified Header + CTA Footer ONCE outside loop (saves 200MB+ RAM & CPU)
+        card_overlay = build_card_overlay(W, H, m_x, m_y, style_name, palette)
+        card_draw = ImageDraw.Draw(card_overlay)
+        draw_verified_header(card_draw, m_x, m_y, card_w, category, self.handle, fonts, palette)
+        footer_cta = random.choice(VIRAL_CTAS)
+        fb = card_draw.textbbox((0, 0), footer_cta, font=fonts["sans_small"])
+        card_draw.text(((W - (fb[2] - fb[0])) // 2, H - m_y - 68), footer_cta, fill=(148, 163, 184, 210), font=fonts["sans_small"])
 
         # Video Writer
         fourcc = cv2.VideoWriter_fourcc(*"mp4v")
         writer = cv2.VideoWriter(str(output_file), fourcc, fps, (W, H))
 
-        hook_end_frame = int(2.8 * fps)
+        # Exact Voice-Synced Hook & Karaoke Timing
+        h_sec = hook_end_sec if (hook_end_sec and 1.2 <= hook_end_sec < duration_sec - 2.5) else 2.8
+        hook_end_frame = int(h_sec * fps)
         karaoke_start_frame = hook_end_frame
-        # Paced smoothly so words glow as they are spoken, reserving last ~2s for final gold linger
-        karaoke_end_frame = max(karaoke_start_frame + int(fps * 2.0), int(total_frames - (2.0 * fps)))
+        s_end = speech_end_sec if (speech_end_sec and speech_end_sec > h_sec + 1.0) else (duration_sec - 2.0)
+        karaoke_end_frame = min(total_frames - int(0.8 * fps), max(karaoke_start_frame + int(fps * 1.5), int(s_end * fps)))
         frames_per_word = max(1, (karaoke_end_frame - karaoke_start_frame) // total_words)
 
         for frame_idx in range(total_frames):
@@ -455,49 +545,57 @@ class MediaCreator:
                     ret, b_frame = broll_cap.read()
                 if ret:
                     b_frame_resized = cv2.resize(b_frame, (W, H))
-                    # Dark aesthetic tint & vignette
                     b_frame_dark = cv2.convertScaleAbs(b_frame_resized, alpha=0.45, beta=-15)
                     frame_img = Image.fromarray(cv2.cvtColor(b_frame_dark, cv2.COLOR_BGR2RGB)).convert("RGBA")
                 else:
                     frame_img = base_ambient_bg.copy()
             else:
-                # Procedural rainy night city glass
                 frame_img = base_ambient_bg.copy()
-                rain_draw = ImageDraw.Draw(frame_img)
+                bg_draw = ImageDraw.Draw(frame_img)
                 for r in raindrops:
                     r["y"] = (r["y"] + r["speed"]) % H
                     rx, ry, rr, sl = int(r["x"]), int(r["y"]), r["r"], r["streak"]
-                    rain_draw.line([rx, ry - sl, rx, ry], fill=(210, 225, 255, 65), width=int(rr * 0.75))
-                    rain_draw.ellipse([rx - rr, ry - rr, rx + rr, ry + rr], fill=(235, 245, 255, 130))
+                    bg_draw.line([rx, ry - sl, rx, ry], fill=(210, 225, 255, 55), width=int(rr * 0.75))
+                    bg_draw.ellipse([rx - rr, ry - rr, rx + rr, ry + rr], fill=(235, 245, 255, 110))
+                for sd in stardust:
+                    sd["y"] = (sd["y"] + sd["vy"]) % H
+                    sd["x"] = (sd["x"] + sd["vx"]) % W
+                    pulse = 0.5 + 0.5 * math.sin(frame_idx * 0.08 + sd["phase"])
+                    a_sd = int(75 + 120 * pulse)
+                    sx, sy, sr = int(sd["x"]), int(sd["y"]), sd["r"]
+                    bg_draw.ellipse([sx - sr, sy - sr, sx + sr, sy + sr], fill=(255, 220, 140, a_sd))
 
-            # 2. Specular Frosted Glass Card (composite pre-rendered overlay)
+            # 2. Composite Pre-Rendered Card + Verified Header + Footer
             frame_img = Image.alpha_composite(frame_img, card_overlay)
             draw = ImageDraw.Draw(frame_img)
 
-            # 3. Verified Creator Header
-            draw_verified_header(draw, m_x, m_y, card_w, category, self.handle, fonts, palette)
-
-            # 4. Animated Real-time Audio Spectrum Equalizer
+            # 3. Real-Time Voice-Reactive Audio Spectrum Equalizer
             num_bars = 28
             bar_w, bar_gap = 6, 8
             tot_w = num_bars * (bar_w + bar_gap) - bar_gap
             start_bx = (W - tot_w) // 2
-            base_by = H - m_y - 100
+            base_by = H - m_y - 105
+            voice_amp = audio_envelope[frame_idx] if (audio_envelope and frame_idx < len(audio_envelope)) else None
 
             for bi in range(num_bars):
-                h_wave = int(10 + 26 * (math.sin(frame_idx * 0.22 + bi * 0.45) ** 2) + 14 * (math.cos(frame_idx * 0.15 - bi * 0.3) ** 2))
+                if voice_amp is not None:
+                    center_falloff = 1.0 - 0.55 * abs((bi - num_bars / 2.0) / (num_bars / 2.0))
+                    ripple = 0.65 + 0.35 * (math.sin(frame_idx * 0.35 + bi * 0.6) ** 2)
+                    h_wave = int(8 + 46 * voice_amp * center_falloff * ripple)
+                else:
+                    h_wave = int(10 + 26 * (math.sin(frame_idx * 0.22 + bi * 0.45) ** 2) + 14 * (math.cos(frame_idx * 0.15 - bi * 0.3) ** 2))
                 bx1 = start_bx + bi * (bar_w + bar_gap)
                 bx2 = bx1 + bar_w
                 by1 = base_by - h_wave
                 by2 = base_by
-                col_r = int(168 + (250 - 168) * (bi / num_bars))
-                col_g = int(85 + (204 - 85) * (bi / num_bars))
-                col_b = int(247 + (60 - 247) * (bi / num_bars))
+                col_r = int(spec[0] + (255 - spec[0]) * (bi / num_bars))
+                col_g = int(spec[1] + (218 - spec[1]) * (bi / num_bars))
+                col_b = int(spec[2] + (128 - spec[2]) * (bi / num_bars))
                 draw.rounded_rectangle([bx1, by1, bx2, by2], radius=3, fill=(col_r, col_g, col_b, 220))
 
-            # Phase 1: Hook Line (0 to 3.0s)
+            # Phase 1: Hook Line
             if frame_idx < hook_end_frame:
-                t = min(1.0, frame_idx / (0.8 * fps))
+                t = min(1.0, frame_idx / (0.7 * fps))
                 ease = t * t * (3 - 2 * t)
                 alpha = int(ease * 255)
                 offset_y = int((1.0 - ease) * 20)
@@ -512,8 +610,8 @@ class MediaCreator:
                     draw.text((x + 2, y + 2), hl, fill=(0, 0, 0, alpha), font=fonts["hook"])
                     draw.text((x, y), hl, fill=(255, 255, 255, alpha), font=fonts["hook"])
             else:
-                # Phase 2: Word-by-Word Glowing Karaoke Animation!
-                draw.text((m_x + 65, quote_start_y - 90), "“", fill=(130, 110, 195, 175), font=fonts["quote_mark"])
+                # Phase 2: Word-by-Word Glowing Karaoke Animation
+                draw.text((m_x + 65, quote_start_y - 90), "“", fill=(spec[0], spec[1], spec[2], 145), font=fonts["quote_mark"])
                 active_word_idx = (frame_idx - karaoke_start_frame) // frames_per_word
 
                 for w_item in karaoke_words:
@@ -522,27 +620,23 @@ class MediaCreator:
                     g_idx = w_item["global_idx"]
                     is_last = w_item["is_last_line"]
 
-                    # Drop shadow
                     draw.text((wx + 2, wy + 2), w_text, fill=(0, 0, 0, 200), font=fonts["quote"])
 
                     if g_idx < active_word_idx:
-                        # Already spoken words: crisp white or gold punchline
                         col = (255, 218, 128) if is_last else (248, 250, 252)
                         draw.text((wx, wy), w_text, fill=col, font=fonts["quote"])
                     elif g_idx == active_word_idx:
-                        # Actively highlighted word: Glowing radiant champagne gold!
                         glow_col = (255, 242, 170)
                         draw.text((wx - 1, wy), w_text, fill=(245, 158, 11, 140), font=fonts["quote"])
                         draw.text((wx + 1, wy), w_text, fill=(245, 158, 11, 140), font=fonts["quote"])
                         draw.text((wx, wy), w_text, fill=glow_col, font=fonts["quote"])
                     else:
-                        # Upcoming words: soft dimmed translucent silver
                         draw.text((wx, wy), w_text, fill=(140, 150, 175, 115), font=fonts["quote"])
 
-            # 5. Glowing Bottom Progress Bar
+            # 4. Glowing Bottom Progress Bar
             progress_ratio = frame_idx / total_frames
             bar_w_prog = int((W - 2 * m_x) * progress_ratio)
-            draw.line([m_x, H - m_y - 12, m_x + bar_w_prog, H - m_y - 12], fill=(168, 85, 247), width=4)
+            draw.line([m_x, H - m_y - 12, m_x + bar_w_prog, H - m_y - 12], fill=(spec[0], spec[1], spec[2]), width=4)
 
             cv_frame = cv2.cvtColor(np.array(frame_img.convert("RGB")), cv2.COLOR_RGB2BGR)
             writer.write(cv_frame)
@@ -551,14 +645,17 @@ class MediaCreator:
         if broll_cap:
             broll_cap.release()
 
-        # Generate thumbnail
+        # Generate High-CTR Fully-Lit Reel Cover Thumbnail (shows full crisp quote instead of dim karaoke frame)
         thumb_path = output_file.with_suffix(".jpg")
-        cap = cv2.VideoCapture(str(output_file))
-        cap.set(cv2.CAP_PROP_POS_FRAMES, hook_end_frame + 20)
-        ret, frame = cap.read()
-        if ret:
-            cv2.imwrite(str(thumb_path), frame)
-        cap.release()
+        cover_img = Image.alpha_composite(base_ambient_bg.copy(), card_overlay)
+        c_draw = ImageDraw.Draw(cover_img)
+        c_draw.text((m_x + 65, quote_start_y - 90), "“", fill=(spec[0], spec[1], spec[2], 145), font=fonts["quote_mark"])
+        for w_item in karaoke_words:
+            wx, wy = w_item["x"], w_item["y"]
+            c_draw.text((wx + 2, wy + 2), w_item["word"], fill=(0, 0, 0, 200), font=fonts["quote"])
+            col = (255, 218, 128) if w_item["is_last_line"] else (248, 250, 252)
+            c_draw.text((wx, wy), w_item["word"], fill=col, font=fonts["quote"])
+        cover_img.convert("RGB").save(str(thumb_path), "JPEG", quality=92)
 
         import gc
         gc.collect()
