@@ -1059,19 +1059,27 @@ fun InstagramLoginDialog(
     var autoCapturedOnce by remember { mutableStateOf(false) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
-    Dialog(
-        onDismissRequest = { if (!isLoading) onDismiss() },
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+    var currentWebUrl by remember { mutableStateOf("Loading Instagram...") }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(DeepSpace)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(14.dp)
     ) {
         Card(
             colors = CardDefaults.cardColors(containerColor = CardBg),
             shape = RoundedCornerShape(20.dp),
             modifier = Modifier
-                .fillMaxWidth(0.94f)
+                .fillMaxSize()
                 .border(1.dp, CardBorder, RoundedCornerShape(20.dp))
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
@@ -1118,15 +1126,16 @@ fun InstagramLoginDialog(
 
                 if (loginTab == 0) {
                     Text(
-                        "Instagram me login karein — login hote hi session automatically server par sync ho jayega!",
+                        currentWebUrl,
                         color = EmeraldGreen,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(380.dp)
+                            .weight(1f)
                             .clip(RoundedCornerShape(12.dp))
                             .border(1.dp, CardBorder, RoundedCornerShape(12.dp))
                     ) {
@@ -1137,12 +1146,10 @@ fun InstagramLoginDialog(
                                 WebView(ctx).apply {
                                     isFocusable = true
                                     isFocusableInTouchMode = true
-                                    setBackgroundColor(android.graphics.Color.parseColor("#0B0F1A"))
                                     cm.setAcceptThirdPartyCookies(this, true)
                                     settings.apply {
                                         javaScriptEnabled = true
                                         domStorageEnabled = true
-                                        databaseEnabled = true
                                         loadsImagesAutomatically = true
                                         useWideViewPort = true
                                         loadWithOverviewMode = true
@@ -1152,8 +1159,13 @@ fun InstagramLoginDialog(
                                     }
                                     webChromeClient = WebChromeClient()
                                     webViewClient = object : WebViewClient() {
+                                        override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                                            super.onPageStarted(view, url, favicon)
+                                            currentWebUrl = "Loading: ${url ?: ""}"
+                                        }
                                         override fun onPageFinished(view: WebView?, url: String?) {
                                             super.onPageFinished(view, url)
+                                            currentWebUrl = url ?: "Loaded"
                                             if (!autoCapturedOnce && url != null && !url.contains("/accounts/login")) {
                                                 val sid = extractSessionIdFromCookie(cm.getCookie("https://www.instagram.com"))
                                                     ?: extractSessionIdFromCookie(cm.getCookie("https://m.instagram.com"))
