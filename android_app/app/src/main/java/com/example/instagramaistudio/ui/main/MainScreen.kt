@@ -1132,57 +1132,59 @@ fun InstagramLoginDialog(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .border(1.dp, CardBorder, RoundedCornerShape(12.dp))
-                    ) {
-                        AndroidView(
-                            factory = { ctx ->
-                                val cm = CookieManager.getInstance()
-                                cm.setAcceptCookie(true)
-                                WebView(ctx).apply {
-                                    isFocusable = true
-                                    isFocusableInTouchMode = true
-                                    cm.setAcceptThirdPartyCookies(this, true)
-                                    settings.apply {
-                                        javaScriptEnabled = true
-                                        domStorageEnabled = true
-                                        loadsImagesAutomatically = true
-                                        useWideViewPort = true
-                                        loadWithOverviewMode = true
-                                        mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                                        javaScriptCanOpenWindowsAutomatically = true
-                                        userAgentString = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.6478.122 Mobile Safari/537.36"
+                    AndroidView(
+                        factory = { ctx ->
+                            val cm = CookieManager.getInstance()
+                            cm.setAcceptCookie(true)
+                            WebView(ctx).apply {
+                                layoutParams = android.view.ViewGroup.LayoutParams(
+                                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                                    android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                                )
+                                isFocusable = true
+                                isFocusableInTouchMode = true
+                                cm.setAcceptThirdPartyCookies(this, true)
+                                settings.apply {
+                                    javaScriptEnabled = true
+                                    domStorageEnabled = true
+                                    loadsImagesAutomatically = true
+                                    useWideViewPort = true
+                                    loadWithOverviewMode = true
+                                    mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                                    javaScriptCanOpenWindowsAutomatically = true
+                                    userAgentString = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.6478.122 Mobile Safari/537.36"
+                                }
+                                webChromeClient = WebChromeClient()
+                                webViewClient = object : WebViewClient() {
+                                    override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?): Boolean {
+                                        val u = request?.url?.toString() ?: return false
+                                        return !(u.startsWith("http://") || u.startsWith("https://"))
                                     }
-                                    webChromeClient = WebChromeClient()
-                                    webViewClient = object : WebViewClient() {
-                                        override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
-                                            super.onPageStarted(view, url, favicon)
-                                            currentWebUrl = "Loading: ${url ?: ""}"
-                                        }
-                                        override fun onPageFinished(view: WebView?, url: String?) {
-                                            super.onPageFinished(view, url)
-                                            currentWebUrl = url ?: "Loaded"
-                                            if (!autoCapturedOnce && url != null && !url.contains("/accounts/login")) {
-                                                val sid = extractSessionIdFromCookie(cm.getCookie("https://www.instagram.com"))
-                                                    ?: extractSessionIdFromCookie(cm.getCookie("https://m.instagram.com"))
-                                                if (!sid.isNullOrBlank()) {
-                                                    autoCapturedOnce = true
-                                                    onSubmit("", "", "", sid)
-                                                }
+                                    override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                                        super.onPageStarted(view, url, favicon)
+                                        currentWebUrl = "Loading: ${url ?: ""}"
+                                    }
+                                    override fun onPageFinished(view: WebView?, url: String?) {
+                                        super.onPageFinished(view, url)
+                                        currentWebUrl = url ?: "Loaded"
+                                        if (!autoCapturedOnce && url != null && !url.contains("/accounts/login")) {
+                                            val sid = extractSessionIdFromCookie(cm.getCookie("https://www.instagram.com"))
+                                                ?: extractSessionIdFromCookie(cm.getCookie("https://m.instagram.com"))
+                                            if (!sid.isNullOrBlank()) {
+                                                autoCapturedOnce = true
+                                                onSubmit("", "", "", sid)
                                             }
                                         }
                                     }
-                                    loadUrl("https://www.instagram.com/accounts/login/")
-                                    webViewRef = this
                                 }
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
+                                loadUrl("https://www.instagram.com/accounts/login/")
+                                webViewRef = this
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
