@@ -246,6 +246,40 @@ async def update_session(request: Request):
     except Exception as e:
         return {"status": "error", "message": str(e)}
 
+@app.post("/api/login")
+async def api_login(request: Request):
+    """Log into Instagram directly from Android app or Web UI (Username/Password/2FA or SessionID)."""
+    global client, pipeline, post_service, engagement, analytics
+    try:
+        body = await request.json()
+        username = (body.get("username") or "").strip()
+        password = body.get("password") or ""
+        verification_code = (body.get("verification_code") or "").strip()
+        sessionid = (body.get("sessionid") or "").strip()
+
+        if client is None:
+            client = InstagramAgentClient()
+
+        if sessionid:
+            res = client.login_with_sessionid(sessionid)
+        elif username and password:
+            res = client.login_with_credentials(username, password, verification_code)
+        else:
+            return {"status": "error", "message": "Please enter username & password (or Session ID)."}
+
+        if res.get("status") == "success":
+            pipeline = AutoContentPipeline(client)
+            ai = AIGenerator()
+            post_service = PostService(client)
+            engagement = EngagementService(client, ai)
+            analytics = AnalyticsService(client)
+            server_log(f"[✓ LOGIN] Authenticated via app as @{client.username}")
+
+        return res
+    except Exception as e:
+        server_log(f"[!] Login endpoint error: {e}")
+        return {"status": "error", "message": str(e)}
+
 @app.get("/health")
 def health():
     return {"status": "ok", "timestamp": time.time()}

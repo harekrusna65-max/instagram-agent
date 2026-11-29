@@ -134,6 +134,65 @@ class InstagramAgentClient:
         print("[!] No valid session found. Please run `uv run python login_browser.py` first.")
         return False
 
+    def login_with_credentials(
+        self,
+        username: str,
+        password: str,
+        verification_code: str = ""
+    ) -> Dict[str, Any]:
+        """Log into Instagram with username/password (and optional 2FA code) and persist session."""
+        try:
+            new_cl = Client()
+            self.cl = new_cl
+            self._configure_ssl()
+            if verification_code.strip():
+                self.cl.login(username.strip(), password, verification_code=verification_code.strip())
+            else:
+                self.cl.login(username.strip(), password)
+
+            account = self.cl.account_info()
+            self.user_id = str(self.cl.user_id)
+            self.username = account.username
+            self.cl.dump_settings(str(SESSION_FILE))
+            return {
+                "status": "success",
+                "username": self.username,
+                "message": f"Logged in as @{self.username}"
+            }
+        except Exception as e:
+            err_str = str(e)
+            low = err_str.lower()
+            if "two_factor" in low or "2fa" in low or "verification_code" in low:
+                return {
+                    "status": "2fa_required",
+                    "message": "2FA code required. Enter your 6-digit authenticator/SMS code and tap Login."
+                }
+            if "challenge" in low or "checkpoint" in low:
+                return {
+                    "status": "challenge",
+                    "message": "Instagram security check triggered on cloud IP. Please use Session ID login or approve on your Instagram app."
+                }
+            return {"status": "error", "message": err_str}
+
+    def login_with_sessionid(self, sessionid: str) -> Dict[str, Any]:
+        """Log into Instagram using a browser/app sessionid cookie and persist session."""
+        try:
+            new_cl = Client()
+            self.cl = new_cl
+            self._configure_ssl()
+            self.cl.login_by_sessionid(sessionid.strip())
+            account = self.cl.account_info()
+            self.user_id = str(self.cl.user_id)
+            self.username = account.username
+            self.cl.dump_settings(str(SESSION_FILE))
+            return {
+                "status": "success",
+                "username": self.username,
+                "message": f"Session connected as @{self.username}"
+            }
+        except Exception as e:
+            return {"status": "error", "message": str(e)}
+
     def get_account_profile(self) -> Dict[str, Any]:
         """Fetch current user profile details."""
         if not self.user_id:
