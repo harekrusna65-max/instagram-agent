@@ -25,7 +25,11 @@ data class InstagramStudioUiState(
     val isError: Boolean = false,
     val selectedTab: Int = 0, // 0 = Native Studio, 1 = Web Cloud Dashboard
     val useVoiceover: Boolean = true,
-    val voiceGender: String = "female"
+    val voiceGender: String = "female",
+    val showLoginDialog: Boolean = false,
+    val isLoginLoading: Boolean = false,
+    val loginMessage: String? = null,
+    val loginNeeds2FA: Boolean = false
 )
 
 class MainScreenViewModel(
@@ -187,6 +191,66 @@ class MainScreenViewModel(
                 targetUrl = "https://instagram.com/stanger.man69"
             )
             _uiState.update { it.copy(actionMessage = "🔔 Push alert sent to your phone notification tray!", isError = false) }
+        }
+    }
+
+    fun openLoginDialog() {
+        _uiState.update { it.copy(showLoginDialog = true, loginMessage = null, loginNeeds2FA = false) }
+    }
+
+    fun closeLoginDialog() {
+        _uiState.update { it.copy(showLoginDialog = false, isLoginLoading = false, loginMessage = null) }
+    }
+
+    fun submitInstagramLogin(username: String, password: String, twoFactorCode: String, sessionId: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoginLoading = true, loginMessage = null) }
+            val res = client.loginInstagram(
+                username = username,
+                password = password,
+                verificationCode = twoFactorCode,
+                sessionId = sessionId
+            )
+            res.onSuccess { data ->
+                when (data.status) {
+                    "success" -> {
+                        _uiState.update {
+                            it.copy(
+                                isLoginLoading = false,
+                                showLoginDialog = false,
+                                loginNeeds2FA = false,
+                                actionMessage = "🎉 ${data.message}",
+                                isError = false
+                            )
+                        }
+                        refreshAll()
+                    }
+                    "2fa_required" -> {
+                        _uiState.update {
+                            it.copy(
+                                isLoginLoading = false,
+                                loginNeeds2FA = true,
+                                loginMessage = data.message
+                            )
+                        }
+                    }
+                    else -> {
+                        _uiState.update {
+                            it.copy(
+                                isLoginLoading = false,
+                                loginMessage = data.message
+                            )
+                        }
+                    }
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isLoginLoading = false,
+                        loginMessage = "Network Error: ${err.message}"
+                    )
+                }
+            }
         }
     }
 

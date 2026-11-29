@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -121,6 +123,19 @@ fun MainScreen(
             }
         }
     }
+
+    if (state.showLoginDialog) {
+        InstagramLoginDialog(
+            currentAccount = state.status.account,
+            isLoading = state.isLoginLoading,
+            loginMessage = state.loginMessage,
+            needs2FA = state.loginNeeds2FA,
+            onDismiss = { viewModel.closeLoginDialog() },
+            onSubmit = { user, pass, code, sid ->
+                viewModel.submitInstagramLogin(user, pass, code, sid)
+            }
+        )
+    }
 }
 
 @Composable
@@ -213,6 +228,58 @@ fun NativeStudioView(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         contentPadding = PaddingValues(top = 12.dp, bottom = 48.dp)
     ) {
+        // 0. Instagram Account & Login Card
+        item {
+            val isAuthed = state.status.sessionAuthenticated
+            Card(
+                colors = CardDefaults.cardColors(containerColor = CardBg),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, if (isAuthed) CardBorder else RedFailed, RoundedCornerShape(16.dp))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (isAuthed) "✅ Connected Account" else "⚠️ Login Required",
+                            color = if (isAuthed) EmeraldGreen else RedFailed,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = state.status.account,
+                            color = Color.White,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Button(
+                        onClick = { viewModel.openLoginDialog() },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isAuthed) CardBgLight else PurpleAccent
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = if (isAuthed) "🔑 Switch / Login" else "🔑 Login Now",
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+        }
+
         // 1. Stats Row
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -951,4 +1018,162 @@ fun getTomorrowIST(hour: Int, min: Int): String {
     val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
     sdf.timeZone = TimeZone.getTimeZone("GMT+5:30")
     return sdf.format(cal.time)
+}
+
+@Composable
+fun InstagramLoginDialog(
+    currentAccount: String,
+    isLoading: Boolean,
+    loginMessage: String?,
+    needs2FA: Boolean,
+    onDismiss: () -> Unit,
+    onSubmit: (username: String, password: String, twoFactorCode: String, sessionId: String) -> Unit
+) {
+    var useSessionIdMode by remember { mutableStateOf(false) }
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var showPassword by remember { mutableStateOf(false) }
+    var twoFactorCode by remember { mutableStateOf("") }
+    var sessionId by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = { if (!isLoading) onDismiss() },
+        containerColor = CardBg,
+        titleContentColor = Color.White,
+        textContentColor = TextMuted,
+        title = {
+            Column {
+                Text("🔑 Instagram Account Login", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
+                Text("Current: $currentAccount", fontSize = 11.sp, color = TextMuted)
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Login Mode Toggle
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(false to "Password", true to "Session ID").forEach { (isSid, label) ->
+                        val active = useSessionIdMode == isSid
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (active) PurpleAccent.copy(alpha = 0.25f) else InputBg)
+                                .border(1.dp, if (active) PurpleAccent else CardBorder, RoundedCornerShape(8.dp))
+                                .clickable { useSessionIdMode = isSid }
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(label, color = if (active) Color.White else TextMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+
+                if (!useSessionIdMode) {
+                    OutlinedTextField(
+                        value = username,
+                        onValueChange = { username = it },
+                        label = { Text("Instagram Username", fontSize = 12.sp) },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedBorderColor = PurpleAccent,
+                            unfocusedBorderColor = CardBorder
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text("Password", fontSize = 12.sp) },
+                        singleLine = true,
+                        visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            Text(
+                                text = if (showPassword) "Hide" else "Show",
+                                color = PurpleAccent,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .clickable { showPassword = !showPassword }
+                                    .padding(horizontal = 8.dp)
+                            )
+                        },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedBorderColor = PurpleAccent,
+                            unfocusedBorderColor = CardBorder
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = twoFactorCode,
+                        onValueChange = { twoFactorCode = it },
+                        label = { Text(if (needs2FA) "2FA Code (Required)" else "2FA Code (Optional)", fontSize = 12.sp) },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedBorderColor = if (needs2FA) Color(0xFFF59E0B) else PurpleAccent,
+                            unfocusedBorderColor = if (needs2FA) Color(0xFFF59E0B) else CardBorder
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    OutlinedTextField(
+                        value = sessionId,
+                        onValueChange = { sessionId = it },
+                        label = { Text("Paste Instagram sessionid Cookie", fontSize = 12.sp) },
+                        maxLines = 3,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedBorderColor = PurpleAccent,
+                            unfocusedBorderColor = CardBorder
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        "Tip: Session ID login bypasses cloud IP security challenges.",
+                        color = TextMuted,
+                        fontSize = 10.sp
+                    )
+                }
+
+                loginMessage?.let { msg ->
+                    Text(
+                        text = msg,
+                        color = if (needs2FA) Color(0xFFF59E0B) else RedFailed,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (useSessionIdMode) {
+                        onSubmit("", "", "", sessionId)
+                    } else {
+                        onSubmit(username, password, twoFactorCode, "")
+                    }
+                },
+                enabled = !isLoading,
+                colors = ButtonDefaults.buttonColors(containerColor = PurpleAccent),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text(if (isLoading) "Logging in..." else "Login", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isLoading) {
+                Text("Cancel", color = TextMuted)
+            }
+        }
+    )
 }

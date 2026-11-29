@@ -53,7 +53,40 @@ data class NotificationItemData(
     val createdAt: String = ""
 )
 
+data class LoginResultData(
+    val status: String,
+    val message: String,
+    val username: String = ""
+)
+
 class InstagramApiClient(private val baseUrl: String = "https://instagram-agent-x9pn.onrender.com") {
+
+    suspend fun loginInstagram(
+        username: String = "",
+        password: String = "",
+        verificationCode: String = "",
+        sessionId: String = ""
+    ): Result<LoginResultData> = withContext(Dispatchers.IO) {
+        try {
+            val body = JSONObject().apply {
+                put("username", username)
+                put("password", password)
+                put("verification_code", verificationCode)
+                put("sessionid", sessionId)
+            }
+            val json = postJsonRequest("$baseUrl/api/login", body.toString())
+            val obj = JSONObject(json)
+            Result.success(
+                LoginResultData(
+                    status = obj.optString("status", "error"),
+                    message = obj.optString("message", "Unknown response"),
+                    username = obj.optString("username", "")
+                )
+            )
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 
     suspend fun generateShayari(topic: String = "sukoon"): Result<GeneratedShayariData> = withContext(Dispatchers.IO) {
         try {
